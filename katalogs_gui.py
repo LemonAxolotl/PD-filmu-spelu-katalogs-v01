@@ -10,15 +10,20 @@ katalogs = [
     {"nosaukums": "Chainsaw Man", "tips": "Filma", "zanrs": "Animation", "vertejums": 9, "statuss": "Pabeigts"}
 ]
 
+# Saglabā sarakstā redzamo ierakstu īstos indeksus
+redzamie_indeksi = []
+
 # Atjauno saraksta logu ar visiem kataloga ierakstiem
 def atjaunot_sarakstu():
     saraksta_logs.delete(0, tk.END)
-    for nr, ieraksts in enumerate(katalogs, start=1):
+    redzamie_indeksi.clear()
+    for indekss, ieraksts in enumerate(katalogs):
         teksts = (
-            f"{nr}. {ieraksts['nosaukums']} | {ieraksts['tips']} | "
+            f"{indekss + 1}. {ieraksts['nosaukums']} | {ieraksts['tips']} | "
             f"{ieraksts['zanrs']} | {ieraksts['vertejums']}/10 | [{ieraksts['statuss']}]"
         )
         saraksta_logs.insert(tk.END, teksts)
+        redzamie_indeksi.append(indekss)
 
 # Pārbauda ievadītos datus un pievieno jaunu ierakstu katalogam
 def pievienot_ierakstu():
@@ -67,26 +72,46 @@ def meklet_kataloga():
         return
 
     saraksta_logs.delete(0, tk.END)
-    atrasti = 0
+    redzamie_indeksi.clear()
 
-    for nr, ieraksts in enumerate(katalogs, start=1):
+    for indekss, ieraksts in enumerate(katalogs):
         if vaicajums in ieraksts["nosaukums"].lower() or vaicajums in ieraksts["zanrs"].lower():
             teksts = (
-                f"{nr}. {ieraksts['nosaukums']} | {ieraksts['tips']} | "
+                f"{indekss + 1}. {ieraksts['nosaukums']} | {ieraksts['tips']} | "
                 f"{ieraksts['zanrs']} | {ieraksts['vertejums']}/10 | [{ieraksts['statuss']}]"
             )
             saraksta_logs.insert(tk.END, teksts)
-            atrasti += 1
+            redzamie_indeksi.append(indekss)
 
-    # Robežgadījums: ja nekas netiek atrasts
-    if atrasti == 0:
+    if len(redzamie_indeksi) == 0:
         messagebox.showinfo("Meklēšana", "Nekas netika atrasts!")
+        atjaunot_sarakstu()
+
+# 2. JAUNĀ FUNKCIJA: Izdzēš sarakstā izvēlēto ierakstu
+def dzest_ierakstu():
+    if len(katalogs) == 0:
+        messagebox.showwarning("Brīdinājums", "Katalogs ir tukšs, nav ko dzēst!")
+        return
+
+    izveletie = saraksta_logs.curselection()
+    if len(izveletie) == 0:
+        messagebox.showwarning("Brīdinājums", "Vispirms sarakstā ieklikšķini ierakstu, kuru vēlies dzēst!")
+        return
+
+    saraksta_pozicija = izveletie[0]
+    istais_indekss = redzamie_indeksi[saraksta_pozicija]
+    dzestais_nosaukums = katalogs[istais_indekss]["nosaukums"]
+
+    apstiprinajums = messagebox.askyesno("Dzēst ierakstu", f"Vai tiešām vēlies dzēst '{dzestais_nosaukums}'?")
+    if apstiprinajums:
+        katalogs.pop(istais_indekss)
+        ievade_meklesana.delete(0, tk.END)
         atjaunot_sarakstu()
 
 # Galvenais logs
 logs = tk.Tk()
 logs.title("Filmu un spēļu katalogs v0.2")
-logs.geometry("580x540")
+logs.geometry("580x570")
 logs.configure(bg="#f0f4f8")
 
 virsraksts = tk.Label(
@@ -123,6 +148,20 @@ saraksta_logs = tk.Listbox(
     selectbackground="#3b82f6"
 )
 saraksta_logs.pack(fill=tk.X)
+
+# Darbību pogu bloks
+darbibu_ramis = tk.Frame(logs, bg="#f0f4f8")
+darbibu_ramis.pack(pady=5, padx=15, fill=tk.X)
+
+tk.Button(
+    darbibu_ramis,
+    text="🗑️ Dzēst izvēlēto",
+    command=dzest_ierakstu,
+    bg="#ef4444",
+    fg="white",
+    font=("Arial", 10, "bold"),
+    padx=10
+).pack(side=tk.LEFT)
 
 # Ievades formas bloks ar .grid()
 formas_ramis = tk.LabelFrame(
@@ -171,7 +210,7 @@ poga_pievienot = tk.Button(
     pady=6,
     cursor="hand2"
 )
-poga_pievienot.pack(pady=10)
+poga_pievienot.pack(pady=8)
 
 atjaunot_sarakstu()
 logs.mainloop()
