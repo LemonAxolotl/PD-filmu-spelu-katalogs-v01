@@ -1,6 +1,4 @@
-
-# Filmu un spēļu katalogs v2.0 (Tkinter)
-
+# Filmu un spēļu katalogs v0.2 (B variants - Tkinter)
 import tkinter as tk
 from tkinter import messagebox
 import json
@@ -92,11 +90,8 @@ def pievienot_ierakstu():
     vertejuma_teksts = ievade_vertejums.get().strip()
     statuss = izvele_statuss.get()
 
-    if nosaukums == "" or zanrs == "":
-        messagebox.showerror(
-            "Kļūda",
-            "Nosaukums un žanrs nedrīkst būt tukši!"
-        )
+    if n == "" or z == "":
+        messagebox.showerror("Kļūda", "Nosaukums un žanrs nedrīkst būt tukši!")
         return
 
     try:
@@ -108,11 +103,8 @@ def pievienot_ierakstu():
         )
         return
 
-    if not (0 <= vertejums <= 10):
-        messagebox.showerror(
-            "Kļūda",
-            "Vērtējumam jābūt robežās no 0 līdz 10!"
-        )
+    if not (0 <= v <= 10):
+        messagebox.showerror("Kļūda", "Vērtējumam jābūt robežās no 0 līdz 10!")
         return
 
     katalogs.append({
@@ -131,13 +123,7 @@ def pievienot_ierakstu():
     izvele_statuss.set("Pabeigts")
 
     atjaunot_sarakstu()
-    saglabat_datus()
-
-    messagebox.showinfo(
-        "Veiksmīgi",
-        f"'{nosaukums}' pievienots katalogam!"
-    )
-
+    messagebox.showinfo("Veiksmīgi", f"'{n}' pievienots katalogam!")
 
 # 4. FUNKCIJA: Meklē ierakstus pēc nosaukuma vai žanra
 def meklet_kataloga():
@@ -203,56 +189,8 @@ def dzest_ierakstu():
         ievade_meklesana.delete(0, tk.END)
 
         atjaunot_sarakstu()
-        saglabat_datus()
 
-
-# 6. FUNKCIJA: Aprēķina kataloga statistiku
-def aprekinat_statistiku():
-    summa = 0
-    novertetie_skaits = 0
-    maks_vertejums = -1
-    labakais_darbs = "Nav"
-
-    for ieraksts in katalogs:
-        if ieraksts["vertejums"] > 0:
-            summa += ieraksts["vertejums"]
-            novertetie_skaits += 1
-
-            if ieraksts["vertejums"] > maks_vertejums:
-                maks_vertejums = ieraksts["vertejums"]
-                labakais_darbs = ieraksts["nosaukums"]
-
-    if novertetie_skaits > 0:
-        videjais = round(summa / novertetie_skaits, 2)
-
-        zinojums = (
-            f"Kopā katalogā: {len(katalogs)} ieraksti\n"
-            f"Novērtētie darbi: {novertetie_skaits}\n"
-            f"Vidējais vērtējums: {videjais}/10\n"
-            f"Augstāk novērtētais: "
-            f"{labakais_darbs} ({maks_vertejums}/10)"
-        )
-
-    else:
-        zinojums = (
-            f"Kopā katalogā: {len(katalogs)} ieraksti\n"
-            "Vēl nav neviena novērtēta darba (visi ir ar vērtējumu 0)."
-        )
-
-    messagebox.showinfo("Kataloga statistika", zinojums)
-
-
-# Automātiski saglabā datus un aizver programmu
-def aizvert_programmu():
-    saglabat_datus()
-    logs.destroy()
-
-
-# Ielādē datus pirms GUI izveides
-katalogs = ieladet_datus()
-
-
-# GALVENAIS LOGS
+# Galvenais logs
 logs = tk.Tk()
 logs.title("Filmu un spēļu katalogs v2.0")
 logs.geometry("580x570")
@@ -335,6 +273,16 @@ tk.Button(
     font=("Arial", 10, "bold"),
     padx=10
 ).pack(side=tk.LEFT)
+
+tk.Button(
+    darbibu_ramis,
+    text="📊 Kataloga statistika",
+    command=aprekinat_statistiku,
+    bg="#10b981",
+    fg="white",
+    font=("Arial", 10, "bold"),
+    padx=10
+).pack(side=tk.RIGHT)
 
 # STATISTIKAS POGA
 tk.Button(
