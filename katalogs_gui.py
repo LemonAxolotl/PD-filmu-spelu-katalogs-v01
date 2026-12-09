@@ -1,4 +1,4 @@
-# Filmu un spēļu katalogs v0.2 (B variants - Tkinter)
+# Filmu un spēļu katalogs v2.0 (B variants - Tkinter)
 import tkinter as tk
 from tkinter import messagebox
 
@@ -27,32 +27,32 @@ def atjaunot_sarakstu():
 
 # Pārbauda ievadītos datus un pievieno jaunu ierakstu katalogam
 def pievienot_ierakstu():
-    n = ievade_nosaukums.get().strip()
-    t = izvele_tips.get()
-    z = ievade_zanrs.get().strip()
-    v_teksts = ievade_vertejums.get().strip()
-    s = izvele_statuss.get()
+    nosaukums = ievade_nosaukums.get().strip()
+    tips = izvele_tips.get()
+    zanrs = ievade_zanrs.get().strip()
+    vertejuma_teksts = ievade_vertejums.get().strip()
+    statuss = izvele_statuss.get()
 
-    if n == "" or z == "":
+    if nosaukums == "" or zanrs == "":
         messagebox.showerror("Kļūda", "Nosaukums un žanrs nedrīkst būt tukši!")
         return
 
     try:
-        v = int(v_teksts)
+        vertejums = int(vertejuma_teksts)
     except ValueError:
         messagebox.showerror("Kļūda", "Vērtējumam jābūt veselam skaitlim (piemēram, 8)!")
         return
 
-    if not (0 <= v <= 10):
+    if not (0 <= vertejums <= 10):
         messagebox.showerror("Kļūda", "Vērtējumam jābūt robežās no 0 līdz 10!")
         return
 
     katalogs.append({
-        "nosaukums": n,
-        "tips": t,
-        "zanrs": z,
-        "vertejums": v,
-        "statuss": s
+        "nosaukums": nosaukums,
+        "tips": tips,
+        "zanrs": zanrs,
+        "vertejums": vertejums,
+        "statuss": statuss
     })
 
     ievade_nosaukums.delete(0, tk.END)
@@ -62,7 +62,7 @@ def pievienot_ierakstu():
     izvele_statuss.set("Pabeigts")
 
     atjaunot_sarakstu()
-    messagebox.showinfo("Veiksmīgi", f"'{n}' pievienots katalogam!")
+    messagebox.showinfo("Veiksmīgi", f"'{nosaukums}' pievienots katalogam!")
 
 # 1. JAUNĀ FUNKCIJA: Meklē ierakstus pēc nosaukuma vai žanra
 def meklet_kataloga():
@@ -108,15 +108,46 @@ def dzest_ierakstu():
         ievade_meklesana.delete(0, tk.END)
         atjaunot_sarakstu()
 
+# 3. JAUNĀ FUNKCIJA: Aprēķina vidējo vērtējumu (ignorējot 0) un labāko darbu
+def aprekinat_statistiku():
+    summa = 0
+    novertetie_skaits = 0
+    maks_vertejums = -1
+    labakais_darbs = "Nav"
+
+    for ieraksts in katalogs:
+        if ieraksts["vertejums"] > 0:
+            summa += ieraksts["vertejums"]
+            novertetie_skaits += 1
+            if ieraksts["vertejums"] > maks_vertejums:
+                maks_vertejums = ieraksts["vertejums"]
+                labakais_darbs = ieraksts["nosaukums"]
+
+    if novertetie_skaits > 0:
+        videjais = round(summa / novertetie_skaits, 2)
+        zinojums = (
+            f"Kopā katalogā: {len(katalogs)} ieraksti\n"
+            f"Novērtētie darbi: {novertetie_skaits}\n"
+            f"Vidējais vērtējums: {videjais}/10\n"
+            f"Augstāk novērtētais: {labakais_darbs} ({maks_vertejums}/10)"
+        )
+    else:
+        zinojums = (
+            f"Kopā katalogā: {len(katalogs)} ieraksti\n"
+            f"Vēl nav neviena novērtēta darba (visi ir ar vērtējumu 0)."
+        )
+
+    messagebox.showinfo("Kataloga statistika", zinojums)
+
 # Galvenais logs
 logs = tk.Tk()
-logs.title("Filmu un spēļu katalogs v0.2")
+logs.title("Filmu un spēļu katalogs v2.0")
 logs.geometry("580x570")
 logs.configure(bg="#f0f4f8")
 
 virsraksts = tk.Label(
     logs,
-    text="🎬 Mans filmu un spēļu katalogs",
+    text="🎬 Mans filmu un spēļu katalogs (v2.0)",
     font=("Arial", 16, "bold"),
     bg="#f0f4f8",
     fg="#1e293b"
@@ -162,6 +193,16 @@ tk.Button(
     font=("Arial", 10, "bold"),
     padx=10
 ).pack(side=tk.LEFT)
+
+tk.Button(
+    darbibu_ramis,
+    text="📊 Kataloga statistika",
+    command=aprekinat_statistiku,
+    bg="#10b981",
+    fg="white",
+    font=("Arial", 10, "bold"),
+    padx=10
+).pack(side=tk.RIGHT)
 
 # Ievades formas bloks ar .grid()
 formas_ramis = tk.LabelFrame(
