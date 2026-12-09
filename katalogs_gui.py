@@ -1,8 +1,18 @@
-# Filmu un spēļu katalogs v0.2 (B variants - Tkinter)
+
+# Filmu un spēļu katalogs v2.0 (Tkinter)
+
 import tkinter as tk
 from tkinter import messagebox
+import json
+from pathlib import Path
 
-katalogs = [
+
+# JSON faila atrašanās vieta
+FAILA_CELS = Path(__file__).with_name("katalogs.json")
+
+
+# Sākotnējie kataloga ieraksti
+sakotnejais_katalogs = [
     {"nosaukums": "Interstellar", "tips": "Filma", "zanrs": "Sci-Fi", "vertejums": 9, "statuss": "Pabeigts"},
     {"nosaukums": "The Witcher 3", "tips": "Spēle", "zanrs": "RPG", "vertejums": 10, "statuss": "Pabeigts"},
     {"nosaukums": "Dune: Part Two", "tips": "Filma", "zanrs": "Sci-Fi", "vertejums": 0, "statuss": "Plānots"},
@@ -10,63 +20,129 @@ katalogs = [
     {"nosaukums": "Chainsaw Man", "tips": "Filma", "zanrs": "Animation", "vertejums": 9, "statuss": "Pabeigts"}
 ]
 
+
+# 1. FUNKCIJA: Saglabā kataloga datus JSON failā
+def saglabat_datus():
+    try:
+        with open(FAILA_CELS, "w", encoding="utf-8") as fails:
+            json.dump(katalogs, fails, ensure_ascii=False, indent=4)
+    except OSError as kluda:
+        messagebox.showerror(
+            "Saglabāšanas kļūda",
+            f"Neizdevās saglabāt datus!\n{kluda}"
+        )
+
+
+# 2. FUNKCIJA: Ielādē kataloga datus no JSON faila
+def ieladet_datus():
+    if not FAILA_CELS.exists():
+        return [ieraksts.copy() for ieraksts in sakotnejais_katalogs]
+
+    try:
+        with open(FAILA_CELS, "r", encoding="utf-8") as fails:
+            dati = json.load(fails)
+
+        obligatie_lauki = [
+            "nosaukums", "tips", "zanrs", "vertejums", "statuss"
+        ]
+
+        if not isinstance(dati, list) or not all(
+            isinstance(ieraksts, dict)
+            and all(lauks in ieraksts for lauks in obligatie_lauki)
+            for ieraksts in dati
+        ):
+            raise ValueError("JSON faila datu struktūra nav pareiza!")
+
+        return dati
+
+    except (json.JSONDecodeError, OSError, ValueError) as kluda:
+        messagebox.showwarning(
+            "Ielādes kļūda",
+            f"Neizdevās ielādēt saglabātos datus!\n{kluda}\n"
+            "Tiks izmantoti sākotnējie ieraksti."
+        )
+        return [ieraksts.copy() for ieraksts in sakotnejais_katalogs]
+
+
 # Saglabā sarakstā redzamo ierakstu īstos indeksus
 redzamie_indeksi = []
 
-# Atjauno saraksta logu ar visiem kataloga ierakstiem
+
+# Atjauno saraksta logu
 def atjaunot_sarakstu():
     saraksta_logs.delete(0, tk.END)
     redzamie_indeksi.clear()
+
     for indekss, ieraksts in enumerate(katalogs):
         teksts = (
-            f"{indekss + 1}. {ieraksts['nosaukums']} | {ieraksts['tips']} | "
-            f"{ieraksts['zanrs']} | {ieraksts['vertejums']}/10 | [{ieraksts['statuss']}]"
+            f"{indekss + 1}. {ieraksts['nosaukums']} | "
+            f"{ieraksts['tips']} | {ieraksts['zanrs']} | "
+            f"{ieraksts['vertejums']}/10 | [{ieraksts['statuss']}]"
         )
+
         saraksta_logs.insert(tk.END, teksts)
         redzamie_indeksi.append(indekss)
 
-# Pārbauda ievadītos datus un pievieno jaunu ierakstu katalogam
-def pievienot_ierakstu():
-    n = ievade_nosaukums.get().strip()
-    t = izvele_tips.get()
-    z = ievade_zanrs.get().strip()
-    v_teksts = ievade_vertejums.get().strip()
-    s = izvele_statuss.get()
 
-    if n == "" or z == "":
-        messagebox.showerror("Kļūda", "Nosaukums un žanrs nedrīkst būt tukši!")
+# 3. FUNKCIJA: Pievieno jaunu ierakstu katalogam
+def pievienot_ierakstu():
+    nosaukums = ievade_nosaukums.get().strip()
+    tips = izvele_tips.get()
+    zanrs = ievade_zanrs.get().strip()
+    vertejuma_teksts = ievade_vertejums.get().strip()
+    statuss = izvele_statuss.get()
+
+    if nosaukums == "" or zanrs == "":
+        messagebox.showerror(
+            "Kļūda",
+            "Nosaukums un žanrs nedrīkst būt tukši!"
+        )
         return
 
     try:
-        v = int(v_teksts)
+        vertejums = int(vertejuma_teksts)
     except ValueError:
-        messagebox.showerror("Kļūda", "Vērtējumam jābūt veselam skaitlim (piemēram, 8)!")
+        messagebox.showerror(
+            "Kļūda",
+            "Vērtējumam jābūt veselam skaitlim (piemēram, 8)!"
+        )
         return
 
-    if not (0 <= v <= 10):
-        messagebox.showerror("Kļūda", "Vērtējumam jābūt robežās no 0 līdz 10!")
+    if not (0 <= vertejums <= 10):
+        messagebox.showerror(
+            "Kļūda",
+            "Vērtējumam jābūt robežās no 0 līdz 10!"
+        )
         return
 
     katalogs.append({
-        "nosaukums": n,
-        "tips": t,
-        "zanrs": z,
-        "vertejums": v,
-        "statuss": s
+        "nosaukums": nosaukums,
+        "tips": tips,
+        "zanrs": zanrs,
+        "vertejums": vertejums,
+        "statuss": statuss
     })
 
     ievade_nosaukums.delete(0, tk.END)
     ievade_zanrs.delete(0, tk.END)
     ievade_vertejums.delete(0, tk.END)
+
     izvele_tips.set("Filma")
     izvele_statuss.set("Pabeigts")
 
     atjaunot_sarakstu()
-    messagebox.showinfo("Veiksmīgi", f"'{n}' pievienots katalogam!")
+    saglabat_datus()
 
-# 1. JAUNĀ FUNKCIJA: Meklē ierakstus pēc nosaukuma vai žanra
+    messagebox.showinfo(
+        "Veiksmīgi",
+        f"'{nosaukums}' pievienots katalogam!"
+    )
+
+
+# 4. FUNKCIJA: Meklē ierakstus pēc nosaukuma vai žanra
 def meklet_kataloga():
     vaicajums = ievade_meklesana.get().strip().lower()
+
     if vaicajums == "":
         atjaunot_sarakstu()
         return
@@ -75,11 +151,16 @@ def meklet_kataloga():
     redzamie_indeksi.clear()
 
     for indekss, ieraksts in enumerate(katalogs):
-        if vaicajums in ieraksts["nosaukums"].lower() or vaicajums in ieraksts["zanrs"].lower():
+        if (
+            vaicajums in ieraksts["nosaukums"].lower()
+            or vaicajums in ieraksts["zanrs"].lower()
+        ):
             teksts = (
-                f"{indekss + 1}. {ieraksts['nosaukums']} | {ieraksts['tips']} | "
-                f"{ieraksts['zanrs']} | {ieraksts['vertejums']}/10 | [{ieraksts['statuss']}]"
+                f"{indekss + 1}. {ieraksts['nosaukums']} | "
+                f"{ieraksts['tips']} | {ieraksts['zanrs']} | "
+                f"{ieraksts['vertejums']}/10 | [{ieraksts['statuss']}]"
             )
+
             saraksta_logs.insert(tk.END, teksts)
             redzamie_indeksi.append(indekss)
 
@@ -87,52 +168,142 @@ def meklet_kataloga():
         messagebox.showinfo("Meklēšana", "Nekas netika atrasts!")
         atjaunot_sarakstu()
 
-# 2. JAUNĀ FUNKCIJA: Izdzēš sarakstā izvēlēto ierakstu
+
+# 5. FUNKCIJA: Dzēš izvēlēto ierakstu
 def dzest_ierakstu():
     if len(katalogs) == 0:
-        messagebox.showwarning("Brīdinājums", "Katalogs ir tukšs, nav ko dzēst!")
+        messagebox.showwarning(
+            "Brīdinājums",
+            "Katalogs ir tukšs, nav ko dzēst!"
+        )
         return
 
     izveletie = saraksta_logs.curselection()
+
     if len(izveletie) == 0:
-        messagebox.showwarning("Brīdinājums", "Vispirms sarakstā ieklikšķini ierakstu, kuru vēlies dzēst!")
+        messagebox.showwarning(
+            "Brīdinājums",
+            "Vispirms sarakstā izvēlies ierakstu!"
+        )
         return
 
     saraksta_pozicija = izveletie[0]
     istais_indekss = redzamie_indeksi[saraksta_pozicija]
+
     dzestais_nosaukums = katalogs[istais_indekss]["nosaukums"]
 
-    apstiprinajums = messagebox.askyesno("Dzēst ierakstu", f"Vai tiešām vēlies dzēst '{dzestais_nosaukums}'?")
+    apstiprinajums = messagebox.askyesno(
+        "Dzēst ierakstu",
+        f"Vai tiešām vēlies dzēst '{dzestais_nosaukums}'?"
+    )
+
     if apstiprinajums:
         katalogs.pop(istais_indekss)
-        ievade_meklesana.delete(0, tk.END)
-        atjaunot_sarakstu()
 
-# Galvenais logs
+        ievade_meklesana.delete(0, tk.END)
+
+        atjaunot_sarakstu()
+        saglabat_datus()
+
+
+# 6. FUNKCIJA: Aprēķina kataloga statistiku
+def aprekinat_statistiku():
+    summa = 0
+    novertetie_skaits = 0
+    maks_vertejums = -1
+    labakais_darbs = "Nav"
+
+    for ieraksts in katalogs:
+        if ieraksts["vertejums"] > 0:
+            summa += ieraksts["vertejums"]
+            novertetie_skaits += 1
+
+            if ieraksts["vertejums"] > maks_vertejums:
+                maks_vertejums = ieraksts["vertejums"]
+                labakais_darbs = ieraksts["nosaukums"]
+
+    if novertetie_skaits > 0:
+        videjais = round(summa / novertetie_skaits, 2)
+
+        zinojums = (
+            f"Kopā katalogā: {len(katalogs)} ieraksti\n"
+            f"Novērtētie darbi: {novertetie_skaits}\n"
+            f"Vidējais vērtējums: {videjais}/10\n"
+            f"Augstāk novērtētais: "
+            f"{labakais_darbs} ({maks_vertejums}/10)"
+        )
+
+    else:
+        zinojums = (
+            f"Kopā katalogā: {len(katalogs)} ieraksti\n"
+            "Vēl nav neviena novērtēta darba (visi ir ar vērtējumu 0)."
+        )
+
+    messagebox.showinfo("Kataloga statistika", zinojums)
+
+
+# Automātiski saglabā datus un aizver programmu
+def aizvert_programmu():
+    saglabat_datus()
+    logs.destroy()
+
+
+# Ielādē datus pirms GUI izveides
+katalogs = ieladet_datus()
+
+
+# GALVENAIS LOGS
 logs = tk.Tk()
-logs.title("Filmu un spēļu katalogs v0.2")
+logs.title("Filmu un spēļu katalogs v2.0")
 logs.geometry("580x570")
 logs.configure(bg="#f0f4f8")
 
+logs.protocol("WM_DELETE_WINDOW", aizvert_programmu)
+
+
+# Virsraksts
 virsraksts = tk.Label(
     logs,
-    text="🎬 Mans filmu un spēļu katalogs",
+    text="🎬 Mans filmu un spēļu katalogs (v2.0)",
     font=("Arial", 16, "bold"),
     bg="#f0f4f8",
     fg="#1e293b"
 )
 virsraksts.pack(pady=10)
 
+
 # Meklēšanas josla
 meklesanas_ramis = tk.Frame(logs, bg="#f0f4f8")
 meklesanas_ramis.pack(pady=5, padx=15, fill=tk.X)
 
-tk.Label(meklesanas_ramis, text="Meklēt (nosaukums/žanrs):", bg="#f0f4f8", font=("Arial", 10)).pack(side=tk.LEFT)
-ievade_meklesana = tk.Entry(meklesanas_ramis, width=22, font=("Arial", 10))
+tk.Label(
+    meklesanas_ramis,
+    text="Meklēt (nosaukums/žanrs):",
+    bg="#f0f4f8",
+    font=("Arial", 10)
+).pack(side=tk.LEFT)
+
+ievade_meklesana = tk.Entry(
+    meklesanas_ramis,
+    width=22,
+    font=("Arial", 10)
+)
 ievade_meklesana.pack(side=tk.LEFT, padx=8)
 
-tk.Button(meklesanas_ramis, text="Meklēt", command=meklet_kataloga, bg="#e2e8f0").pack(side=tk.LEFT, padx=3)
-tk.Button(meklesanas_ramis, text="Rādīt visus", command=atjaunot_sarakstu, bg="#e2e8f0").pack(side=tk.LEFT, padx=3)
+tk.Button(
+    meklesanas_ramis,
+    text="Meklēt",
+    command=meklet_kataloga,
+    bg="#e2e8f0"
+).pack(side=tk.LEFT, padx=3)
+
+tk.Button(
+    meklesanas_ramis,
+    text="Rādīt visus",
+    command=atjaunot_sarakstu,
+    bg="#e2e8f0"
+).pack(side=tk.LEFT, padx=3)
+
 
 # Saraksta bloks
 saraksta_ramis = tk.Frame(logs, bg="#f0f4f8")
@@ -149,10 +320,12 @@ saraksta_logs = tk.Listbox(
 )
 saraksta_logs.pack(fill=tk.X)
 
-# Darbību pogu bloks
+
+# DARBĪBU POGU BLOKS
 darbibu_ramis = tk.Frame(logs, bg="#f0f4f8")
 darbibu_ramis.pack(pady=5, padx=15, fill=tk.X)
 
+# Dzēšanas poga
 tk.Button(
     darbibu_ramis,
     text="🗑️ Dzēst izvēlēto",
@@ -163,7 +336,19 @@ tk.Button(
     padx=10
 ).pack(side=tk.LEFT)
 
-# Ievades formas bloks ar .grid()
+# STATISTIKAS POGA
+tk.Button(
+    darbibu_ramis,
+    text="📊 Kataloga statistika",
+    command=aprekinat_statistiku,
+    bg="#10b981",
+    fg="white",
+    font=("Arial", 10, "bold"),
+    padx=10
+).pack(side=tk.RIGHT)
+
+
+# Ievades formas bloks
 formas_ramis = tk.LabelFrame(
     logs,
     text=" Pievienot jaunu ierakstu ",
@@ -175,30 +360,96 @@ formas_ramis = tk.LabelFrame(
 )
 formas_ramis.pack(pady=10, padx=15, fill=tk.X)
 
-tk.Label(formas_ramis, text="Nosaukums:", bg="#f0f4f8", font=("Arial", 10)).grid(row=0, column=0, sticky="w", pady=4)
-ievade_nosaukums = tk.Entry(formas_ramis, width=35, font=("Arial", 10))
+
+# Nosaukums
+tk.Label(
+    formas_ramis,
+    text="Nosaukums:",
+    bg="#f0f4f8",
+    font=("Arial", 10)
+).grid(row=0, column=0, sticky="w", pady=4)
+
+ievade_nosaukums = tk.Entry(
+    formas_ramis,
+    width=35,
+    font=("Arial", 10)
+)
 ievade_nosaukums.grid(row=0, column=1, sticky="w", pady=4, padx=10)
 
-tk.Label(formas_ramis, text="Tips:", bg="#f0f4f8", font=("Arial", 10)).grid(row=1, column=0, sticky="w", pady=4)
+
+# Tips
+tk.Label(
+    formas_ramis,
+    text="Tips:",
+    bg="#f0f4f8",
+    font=("Arial", 10)
+).grid(row=1, column=0, sticky="w", pady=4)
+
 izvele_tips = tk.StringVar(value="Filma")
-izvelne_tips = tk.OptionMenu(formas_ramis, izvele_tips, "Filma", "Spēle")
+
+izvelne_tips = tk.OptionMenu(
+    formas_ramis,
+    izvele_tips,
+    "Filma",
+    "Spēle"
+)
 izvelne_tips.config(width=15, bg="#e2e8f0")
 izvelne_tips.grid(row=1, column=1, sticky="w", pady=4, padx=10)
 
-tk.Label(formas_ramis, text="Žanrs:", bg="#f0f4f8", font=("Arial", 10)).grid(row=2, column=0, sticky="w", pady=4)
-ievade_zanrs = tk.Entry(formas_ramis, width=35, font=("Arial", 10))
+
+# Žanrs
+tk.Label(
+    formas_ramis,
+    text="Žanrs:",
+    bg="#f0f4f8",
+    font=("Arial", 10)
+).grid(row=2, column=0, sticky="w", pady=4)
+
+ievade_zanrs = tk.Entry(
+    formas_ramis,
+    width=35,
+    font=("Arial", 10)
+)
 ievade_zanrs.grid(row=2, column=1, sticky="w", pady=4, padx=10)
 
-tk.Label(formas_ramis, text="Vērtējums (0–10):", bg="#f0f4f8", font=("Arial", 10)).grid(row=3, column=0, sticky="w", pady=4)
-ievade_vertejums = tk.Entry(formas_ramis, width=10, font=("Arial", 10))
+
+# Vērtējums
+tk.Label(
+    formas_ramis,
+    text="Vērtējums (0–10):",
+    bg="#f0f4f8",
+    font=("Arial", 10)
+).grid(row=3, column=0, sticky="w", pady=4)
+
+ievade_vertejums = tk.Entry(
+    formas_ramis,
+    width=10,
+    font=("Arial", 10)
+)
 ievade_vertejums.grid(row=3, column=1, sticky="w", pady=4, padx=10)
 
-tk.Label(formas_ramis, text="Statuss:", bg="#f0f4f8", font=("Arial", 10)).grid(row=4, column=0, sticky="w", pady=4)
+
+# Statuss
+tk.Label(
+    formas_ramis,
+    text="Statuss:",
+    bg="#f0f4f8",
+    font=("Arial", 10)
+).grid(row=4, column=0, sticky="w", pady=4)
+
 izvele_statuss = tk.StringVar(value="Pabeigts")
-izvelne_statuss = tk.OptionMenu(formas_ramis, izvele_statuss, "Pabeigts", "Plānots")
+
+izvelne_statuss = tk.OptionMenu(
+    formas_ramis,
+    izvele_statuss,
+    "Pabeigts",
+    "Plānots"
+)
 izvelne_statuss.config(width=15, bg="#e2e8f0")
 izvelne_statuss.grid(row=4, column=1, sticky="w", pady=4, padx=10)
 
+
+# Pievienošanas poga
 poga_pievienot = tk.Button(
     logs,
     text="Pievienot katalogam",
@@ -212,5 +463,9 @@ poga_pievienot = tk.Button(
 )
 poga_pievienot.pack(pady=8)
 
+
+# Sākotnēji parāda visus ierakstus
 atjaunot_sarakstu()
+
+# Palaiž programmu
 logs.mainloop()
