@@ -1,7 +1,10 @@
-# Filmu un spēļu katalogs v0.2 (B variants - Tkinter)
+
+# Filmu un spēļu katalogs v2.0 (Tkinter)
+
 import tkinter as tk
 from tkinter import messagebox
 import json
+import random
 from pathlib import Path
 
 
@@ -19,19 +22,7 @@ sakotnejais_katalogs = [
 ]
 
 
-# 1. FUNKCIJA: Saglabā kataloga datus JSON failā
-def saglabat_datus():
-    try:
-        with open(FAILA_CELS, "w", encoding="utf-8") as fails:
-            json.dump(katalogs, fails, ensure_ascii=False, indent=4)
-    except OSError as kluda:
-        messagebox.showerror(
-            "Saglabāšanas kļūda",
-            f"Neizdevās saglabāt datus!\n{kluda}"
-        )
-
-
-# 2. FUNKCIJA: Ielādē kataloga datus no JSON faila
+# Ielādē kataloga datus no JSON faila
 def ieladet_datus():
     if not FAILA_CELS.exists():
         return [ieraksts.copy() for ieraksts in sakotnejais_katalogs]
@@ -54,13 +45,25 @@ def ieladet_datus():
         return dati
 
     except (json.JSONDecodeError, OSError, ValueError) as kluda:
-        messagebox.showwarning(
-            "Ielādes kļūda",
-            f"Neizdevās ielādēt saglabātos datus!\n{kluda}\n"
-            "Tiks izmantoti sākotnējie ieraksti."
-        )
+        print(f"Ielādes kļūda: {kluda}")
         return [ieraksts.copy() for ieraksts in sakotnejais_katalogs]
 
+
+# Saglabā kataloga datus JSON failā
+def saglabat_datus():
+    try:
+        with open(FAILA_CELS, "w", encoding="utf-8") as fails:
+            json.dump(katalogs, fails, ensure_ascii=False, indent=4)
+
+    except OSError as kluda:
+        messagebox.showerror(
+            "Saglabāšanas kļūda",
+            f"Neizdevās saglabāt datus!\n{kluda}"
+        )
+
+
+# Ielādē datus
+katalogs = ieladet_datus()
 
 # Saglabā sarakstā redzamo ierakstu īstos indeksus
 redzamie_indeksi = []
@@ -82,7 +85,7 @@ def atjaunot_sarakstu():
         redzamie_indeksi.append(indekss)
 
 
-# 3. FUNKCIJA: Pievieno jaunu ierakstu katalogam
+# Pievieno jaunu ierakstu katalogam
 def pievienot_ierakstu():
     nosaukums = ievade_nosaukums.get().strip()
     tips = izvele_tips.get()
@@ -90,8 +93,11 @@ def pievienot_ierakstu():
     vertejuma_teksts = ievade_vertejums.get().strip()
     statuss = izvele_statuss.get()
 
-    if n == "" or z == "":
-        messagebox.showerror("Kļūda", "Nosaukums un žanrs nedrīkst būt tukši!")
+    if nosaukums == "" or zanrs == "":
+        messagebox.showerror(
+            "Kļūda",
+            "Nosaukums un žanrs nedrīkst būt tukši!"
+        )
         return
 
     try:
@@ -99,12 +105,15 @@ def pievienot_ierakstu():
     except ValueError:
         messagebox.showerror(
             "Kļūda",
-            "Vērtējumam jābūt veselam skaitlim (piemēram, 8)!"
+            "Vērtējumam jābūt veselam skaitlim!"
         )
         return
 
-    if not (0 <= v <= 10):
-        messagebox.showerror("Kļūda", "Vērtējumam jābūt robežās no 0 līdz 10!")
+    if not (0 <= vertejums <= 10):
+        messagebox.showerror(
+            "Kļūda",
+            "Vērtējumam jābūt robežās no 0 līdz 10!"
+        )
         return
 
     katalogs.append({
@@ -123,9 +132,15 @@ def pievienot_ierakstu():
     izvele_statuss.set("Pabeigts")
 
     atjaunot_sarakstu()
-    messagebox.showinfo("Veiksmīgi", f"'{n}' pievienots katalogam!")
+    saglabat_datus()
 
-# 4. FUNKCIJA: Meklē ierakstus pēc nosaukuma vai žanra
+    messagebox.showinfo(
+        "Veiksmīgi",
+        f"'{nosaukums}' pievienots katalogam!"
+    )
+
+
+# Meklē ierakstus pēc nosaukuma vai žanra
 def meklet_kataloga():
     vaicajums = ievade_meklesana.get().strip().lower()
 
@@ -155,7 +170,7 @@ def meklet_kataloga():
         atjaunot_sarakstu()
 
 
-# 5. FUNKCIJA: Dzēš izvēlēto ierakstu
+# Dzēš izvēlēto ierakstu
 def dzest_ierakstu():
     if len(katalogs) == 0:
         messagebox.showwarning(
@@ -189,8 +204,82 @@ def dzest_ierakstu():
         ievade_meklesana.delete(0, tk.END)
 
         atjaunot_sarakstu()
+        saglabat_datus()
 
-# Galvenais logs
+
+# Aprēķina kataloga statistiku
+def aprekinat_statistiku():
+    summa = 0
+    skaits = 0
+    maks = -1
+    labakais = ""
+
+    for ieraksts in katalogs:
+        if ieraksts["vertejums"] > 0:
+            summa += ieraksts["vertejums"]
+            skaits += 1
+
+            if ieraksts["vertejums"] > maks:
+                maks = ieraksts["vertejums"]
+                labakais = ieraksts["nosaukums"]
+
+    if skaits > 0:
+        videjais = round(summa / skaits, 2)
+
+        zinojums = (
+            f"Kopā katalogā: {len(katalogs)} ieraksti\n"
+            f"Novērtētie darbi: {skaits}\n"
+            f"Vidējais vērtējums: {videjais}/10\n"
+            f"Augstāk novērtētais: {labakais} ({maks}/10)"
+        )
+
+    else:
+        zinojums = (
+            f"Kopā katalogā: {len(katalogs)} ieraksti\n"
+            "Vēl nav neviena novērtēta darba!"
+        )
+
+    messagebox.showinfo("Kataloga statistika", zinojums)
+
+
+# Nejauši iesaka vienu no plānotajiem darbiem
+def nejauss_ieteikums():
+    planotie = []
+
+    for ieraksts in katalogs:
+        if ieraksts["statuss"] == "Plānots":
+            planotie.append(ieraksts)
+
+    if len(planotie) > 0:
+        izvele = random.choice(planotie)
+
+        zinojums = (
+            f"Šovakar iesakām:\n\n"
+            f"{izvele['nosaukums']}\n"
+            f"Tips: {izvele['tips']}\n"
+            f"Žanrs: {izvele['zanrs']}\n"
+            f"Vērtējums: {izvele['vertejums']}/10"
+        )
+
+        messagebox.showinfo(
+            "Ko skatīties / spēlēt šovakar?",
+            zinojums
+        )
+
+    else:
+        messagebox.showinfo(
+            "Nav plānoto darbu",
+            "Tev pašlaik nav neviena plānota ieraksta katalogā!"
+        )
+
+
+# Saglabā datus un aizver programmu
+def aizvert_programmu():
+    saglabat_datus()
+    logs.destroy()
+
+
+# GALVENAIS LOGS
 logs = tk.Tk()
 logs.title("Filmu un spēļu katalogs v2.0")
 logs.geometry("580x570")
@@ -274,20 +363,21 @@ tk.Button(
     padx=10
 ).pack(side=tk.LEFT)
 
+# Nejaušā ieteikuma poga
 tk.Button(
     darbibu_ramis,
-    text="📊 Kataloga statistika",
-    command=aprekinat_statistiku,
-    bg="#10b981",
+    text="🎲 Ko izvēlēties šovakar?",
+    command=nejauss_ieteikums,
+    bg="#6366f1",
     fg="white",
     font=("Arial", 10, "bold"),
     padx=10
-).pack(side=tk.RIGHT)
+).pack(side=tk.LEFT, padx=5)
 
-# STATISTIKAS POGA
+# Statistikas poga
 tk.Button(
     darbibu_ramis,
-    text="📊 Kataloga statistika",
+    text="📊 Statistika",
     command=aprekinat_statistiku,
     bg="#10b981",
     fg="white",
