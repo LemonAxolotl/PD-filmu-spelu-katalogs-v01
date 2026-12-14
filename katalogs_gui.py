@@ -1,5 +1,5 @@
 
-# Filmu un spēļu katalogs v2.5 (Tkinter)
+# Filmu un spēļu katalogs v2.0 (Tkinter)
 
 import tkinter as tk
 from tkinter import messagebox
@@ -610,7 +610,7 @@ def aizvert_programmu():
 
 # GALVENAIS LOGS
 logs = tk.Tk()
-logs.title("Filmu un spēļu katalogs v2.5")
+logs.title("Filmu un spēļu katalogs v2.0")
 logs.geometry("650x700")
 logs.configure(bg="#f0f4f8")
 
@@ -620,7 +620,7 @@ logs.protocol("WM_DELETE_WINDOW", aizvert_programmu)
 # Virsraksts
 virsraksts = tk.Label(
     logs,
-    text="Mans filmu un spēļu katalogs (v2.5)",
+    text="Mans filmu un spēļu katalogs (v2.0)",
     font=("Arial", 16, "bold"),
     bg="#f0f4f8",
     fg="#1e293b"
