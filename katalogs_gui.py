@@ -319,24 +319,21 @@ def pielietot_stilu():
     for elements, tips in attelotie_elementi:
         try:
             if tips == "background":
-                elements.configure(
-                    bg=c["background"],
-                    fg=c["text"]
-                )
+                elements.configure(bg=c["background"])
+                if isinstance(elements, tk.Label):
+                    elements.configure(fg=c["text"])
 
             elif tips == "surface":
                 elements.configure(
                     bg=c["surface"],
-                    fg=c["text"],
                     highlightbackground=c["border"],
                     highlightcolor=c["border"]
                 )
 
             elif tips == "surface2":
-                elements.configure(
-                    bg=c["surface2"],
-                    fg=c["text"]
-                )
+                elements.configure(bg=c["surface2"])
+                if isinstance(elements, tk.Label):
+                    elements.configure(fg=c["text"])
 
             elif tips == "text":
                 elements.configure(
