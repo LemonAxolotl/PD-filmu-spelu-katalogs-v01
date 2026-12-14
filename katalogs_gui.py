@@ -1,1033 +1,1264 @@
 
-# Filmu un spēļu katalogs v2.0 (Tkinter)
+# Filmu un spēļu katalogs v2.5
+# Tkinter | Clean Minimal | Dark / Light mode
 
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import ttk, messagebox
 import json
 import random
 from pathlib import Path
 
 
-# JSON faila atrašanās vieta
+# =========================================================
+# KONFIGURĀCIJA
+# =========================================================
+
 FAILA_CELS = Path(__file__).with_name("katalogs.json")
 
+IERAKSTU_TIPI = ["Filma", "Seriāls", "Anime", "Spēle"]
 
-# Pieejamie ierakstu tipi
-IERAKSTU_TIPI = [
-    "Filma",
-    "Seriāls",
-    "Anime",
-    "Spēle"
-]
-
-
-# Žanri katram ieraksta tipam
-ZANRI_PEC_TIPA = {
+ZANRI = {
     "Filma": [
-        "Action",
-        "Adventure",
-        "Comedy",
-        "Drama",
-        "Fantasy",
-        "Horror",
-        "Romance",
-        "Sci-Fi",
-        "Thriller"
+        "Action", "Adventure", "Animation", "Comedy",
+        "Crime", "Drama", "Fantasy", "Horror",
+        "Mystery", "Romance", "Sci-Fi", "Thriller"
     ],
     "Seriāls": [
-        "Comedy",
-        "Crime",
-        "Drama",
-        "Fantasy",
-        "Mystery",
-        "Romance",
-        "Sci-Fi",
-        "Thriller"
+        "Action", "Adventure", "Comedy", "Crime",
+        "Drama", "Fantasy", "Horror", "Mystery",
+        "Romance", "Sci-Fi", "Thriller"
     ],
     "Anime": [
-        "Action",
-        "Adventure",
-        "Fantasy",
-        "Isekai",
-        "Mecha",
-        "Romance",
-        "Seinen",
-        "Shounen",
-        "Slice of Life"
+        "Action", "Adventure", "Comedy", "Drama",
+        "Fantasy", "Horror", "Isekai", "Romance",
+        "Sci-Fi", "Shounen", "Slice of Life"
     ],
     "Spēle": [
-        "Action",
-        "Adventure",
-        "Horror",
-        "Open World",
-        "RPG",
-        "Sandbox",
-        "Simulation",
-        "Sports",
-        "Strategy"
+        "Action", "Adventure", "Casual", "Horror",
+        "Indie", "RPG", "Sandbox", "Simulation",
+        "Strategy", "Survival"
     ]
 }
 
+STATUŠI = ["Plānots", "Pabeigts"]
 
-# Sākotnējie kataloga ieraksti
-sakotnejais_katalogs = [
-    {
-        "nosaukums": "Interstellar",
-        "tips": "Filma",
-        "zanrs": "Sci-Fi",
-        "vertejums": 9,
-        "statuss": "Pabeigts",
-        "favorits": False
+
+# =========================================================
+# KRĀSU PALETES
+# =========================================================
+
+KRASAS = {
+    "dark": {
+        "background": "#080808",
+        "surface": "#141414",
+        "surface2": "#202020",
+        "input": "#0D0D0D",
+        "text": "#E2E2E2",
+        "secondary": "#929292",
+        "accent": "#B8B8B8",
+        "accent_text": "#111111",
+        "border": "#303030",
+        "selected": "#3A3A3A",
+        "danger": "#A64D4D"
     },
-    {
-        "nosaukums": "The Witcher 3",
-        "tips": "Spēle",
-        "zanrs": "RPG",
-        "vertejums": 10,
-        "statuss": "Pabeigts",
-        "favorits": False
-    },
-    {
-        "nosaukums": "Dune: Part Two",
-        "tips": "Filma",
-        "zanrs": "Sci-Fi",
-        "vertejums": 0,
-        "statuss": "Plānots",
-        "favorits": False
-    },
-    {
-        "nosaukums": "Minecraft",
-        "tips": "Spēle",
-        "zanrs": "Sandbox",
-        "vertejums": 8,
-        "statuss": "Pabeigts",
-        "favorits": False
-    },
-    {
-        "nosaukums": "Chainsaw Man",
-        "tips": "Anime",
-        "zanrs": "Action",
-        "vertejums": 9,
-        "statuss": "Pabeigts",
-        "favorits": False
+
+    "light": {
+        "background": "#F2F2F2",
+        "surface": "#FFFFFF",
+        "surface2": "#E8E8E8",
+        "input": "#F7F7F7",
+        "text": "#202020",
+        "secondary": "#707070",
+        "accent": "#202020",
+        "accent_text": "#FFFFFF",
+        "border": "#D5D5D5",
+        "selected": "#DADADA",
+        "danger": "#C43D3D"
     }
-]
+}
+
+aktivais_rezims = "dark"
+katalogs = []
+attelotie_elementi = []
+
+redigējamais_indekss = None
+vilkšanas_indekss = None
 
 
-# Ielādē kataloga datus no JSON faila
+# =========================================================
+# DATU SAGLABĀŠANA UN IELĀDE
+# =========================================================
+
+def saglabat_datus():
+    try:
+        with open(FAILA_CELS, "w", encoding="utf-8") as fails:
+            json.dump(katalogs, fails, ensure_ascii=False, indent=4)
+    except OSError as kluda:
+        messagebox.showerror(
+            "Saglabāšanas kļūda",
+            f"Neizdevās saglabāt datus:\n{kluda}"
+        )
+
+
+def normalizet_ierakstu(ieraksts):
+    """Nodrošina saderību ar iepriekšējām kataloga versijām."""
+
+    nosaukums = ieraksts.get(
+        "nosaukums",
+        ieraksts.get("name", "")
+    )
+
+    tips = ieraksts.get("tips", "Filma")
+
+    zanri = ieraksts.get(
+        "zanri",
+        ieraksts.get(
+            "žanri",
+            ieraksts.get(
+                "zanrs",
+                ieraksts.get("žanrs", "")
+            )
+        )
+    )
+
+    if isinstance(zanri, list):
+        zanri = ", ".join(str(z) for z in zanri)
+
+    vertejums = ieraksts.get(
+        "vertejums",
+        ieraksts.get("vērtējums", 0)
+    )
+
+    statuss = ieraksts.get("statuss", "Plānots")
+
+    favorits = ieraksts.get(
+        "favorits",
+        ieraksts.get("favorites", False)
+    )
+
+    try:
+        vertejums = float(vertejums)
+        vertejums = max(0, min(10, vertejums))
+    except (ValueError, TypeError):
+        vertejums = 0
+
+    if tips not in IERAKSTU_TIPI:
+        tips = "Filma"
+
+    if statuss not in STATUŠI:
+        statuss = "Plānots"
+
+    return {
+        "nosaukums": str(nosaukums),
+        "tips": tips,
+        "zanri": str(zanri),
+        "vertejums": vertejums,
+        "statuss": statuss,
+        "favorits": bool(favorits)
+    }
+
+
 def ieladet_datus():
+    global katalogs
+
     if not FAILA_CELS.exists():
-        return [ieraksts.copy() for ieraksts in sakotnejais_katalogs]
+        katalogs = []
+        return
 
     try:
         with open(FAILA_CELS, "r", encoding="utf-8") as fails:
             dati = json.load(fails)
 
-        obligatie_lauki = [
-            "nosaukums",
-            "tips",
-            "zanrs",
-            "vertejums",
-            "statuss"
+        if not isinstance(dati, list):
+            raise ValueError("JSON failā nav atrasts ierakstu saraksts.")
+
+        katalogs = [
+            normalizet_ierakstu(ieraksts)
+            for ieraksts in dati
+            if isinstance(ieraksts, dict)
         ]
 
-        if not isinstance(dati, list) or not all(
-            isinstance(ieraksts, dict)
-            and all(lauks in ieraksts for lauks in obligatie_lauki)
-            for ieraksts in dati
-        ):
-            raise ValueError("JSON faila datu struktūra nav pareiza!")
-
-        # Vecajiem ierakstiem pievieno favorīta statusu
-        for ieraksts in dati:
-            ieraksts.setdefault("favorits", False)
-
-        return dati
-
-    except (json.JSONDecodeError, OSError, ValueError) as kluda:
-        print(f"Ielādes kļūda: {kluda}")
-        return [ieraksts.copy() for ieraksts in sakotnejais_katalogs]
-
-
-# Saglabā kataloga datus JSON failā
-def saglabat_datus():
-    try:
-        with open(FAILA_CELS, "w", encoding="utf-8") as fails:
-            json.dump(
-                katalogs,
-                fails,
-                ensure_ascii=False,
-                indent=4
-            )
-
-    except OSError as kluda:
+    except (OSError, json.JSONDecodeError, ValueError) as kluda:
         messagebox.showerror(
-            "Saglabāšanas kļūda",
-            f"Neizdevās saglabāt datus!\n{kluda}"
+            "Ielādes kļūda",
+            f"Neizdevās ielādēt katalogu:\n{kluda}"
         )
+        katalogs = []
 
 
-# Ielādē datus
-katalogs = ieladet_datus()
+# =========================================================
+# STILA PALĪGFUNKCIJAS
+# =========================================================
 
-# Saglabā sarakstā redzamo ierakstu īstos indeksus
-redzamie_indeksi = []
-
-# Izlases un meklēšanas filtri
-tikai_izlase = False
-meklesanas_aktivs = ""
-
-# Drag & Drop mainīgais
-vilksanas_indekss = None
+def krasas():
+    return KRASAS[aktivais_rezims]
 
 
-# Atjauno saraksta logu
-def atjaunot_sarakstu():
-    saraksta_logs.delete(0, tk.END)
-    redzamie_indeksi.clear()
+def registret_stilu(element, tips="surface"):
+    attelotie_elementi.append((element, tips))
+    return element
 
-    for indekss, ieraksts in enumerate(katalogs):
 
-        # Izlaiž ierakstus, kuri nav izlasē
-        if tikai_izlase and not ieraksts.get("favorits", False):
+def izveidot_rami(parent, tips="surface", **kwargs):
+    ramja_stils = {
+        "bd": 0,
+        "highlightthickness": 0
+    }
+    ramja_stils.update(kwargs)
+
+    ramis = tk.Frame(parent, **ramja_stils)
+    return registret_stilu(ramis, tips)
+
+
+def izveidot_tekstu(parent, teksts, tips="text", **kwargs):
+    teksta_stils = {
+        "text": teksts,
+        "font": ("Arial", 10),
+        "bd": 0
+    }
+    teksta_stils.update(kwargs)
+
+    etiķete = tk.Label(parent, **teksta_stils)
+    return registret_stilu(etiķete, tips)
+
+
+def izveidot_pogu(parent, teksts, komanda, tips="button", **kwargs):
+    pogas_stils = {
+        "relief": tk.FLAT,
+        "bd": 0,
+        "cursor": "hand2",
+        "font": ("Arial", 10),
+        "padx": 12,
+        "pady": 8
+    }
+
+    pogas_stils.update(kwargs)
+
+    poga = tk.Button(
+        parent,
+        text=teksts,
+        command=komanda,
+        **pogas_stils
+    )
+
+    return registret_stilu(poga, tips)
+
+
+def izveidot_ievadi(parent, **kwargs):
+    ievades_stils = {
+        "font": ("Arial", 10),
+        "relief": tk.FLAT,
+        "bd": 0,
+        "insertwidth": 1
+    }
+    ievades_stils.update(kwargs)
+
+    ievade = tk.Entry(parent, **ievades_stils)
+    return registret_stilu(ievade, "input")
+
+
+def izveidot_sarakstu(parent, **kwargs):
+    saraksta_stils = {
+        "font": ("Arial", 10),
+        "relief": tk.FLAT,
+        "bd": 0,
+        "highlightthickness": 0,
+        "activestyle": "none"
+    }
+    saraksta_stils.update(kwargs)
+
+    saraksts = tk.Listbox(parent, **saraksta_stils)
+    return registret_stilu(saraksts, "list")
+
+
+def pielietot_stilu():
+    c = krasas()
+
+    root.configure(bg=c["background"])
+
+    ttk_stils = ttk.Style(root)
+    if "clam" in ttk_stils.theme_names():
+        ttk_stils.theme_use("clam")
+
+    ttk_stils.configure(
+        "Catalog.TCombobox",
+        fieldbackground=c["input"],
+        background=c["surface2"],
+        foreground=c["text"],
+        arrowcolor=c["secondary"],
+        bordercolor=c["border"],
+        lightcolor=c["border"],
+        darkcolor=c["border"],
+        padding=(8, 6),
+        font=("Arial", 10)
+    )
+    ttk_stils.map(
+        "Catalog.TCombobox",
+        fieldbackground=[
+            ("readonly", c["input"]),
+            ("disabled", c["surface2"])
+        ],
+        background=[
+            ("readonly", c["surface2"]),
+            ("active", c["selected"])
+        ],
+        foreground=[
+            ("disabled", c["secondary"]),
+            ("readonly", c["text"])
+        ],
+        selectbackground=[("readonly", c["selected"])],
+        selectforeground=[("readonly", c["text"])],
+        bordercolor=[("focus", c["secondary"])]
+    )
+
+    root.option_add("*TCombobox*Listbox.background", c["input"])
+    root.option_add("*TCombobox*Listbox.foreground", c["text"])
+    root.option_add("*TCombobox*Listbox.selectBackground", c["selected"])
+    root.option_add("*TCombobox*Listbox.selectForeground", c["text"])
+
+    for elements, tips in attelotie_elementi:
+        try:
+            if tips == "background":
+                elements.configure(
+                    bg=c["background"],
+                    fg=c["text"]
+                )
+
+            elif tips == "surface":
+                elements.configure(
+                    bg=c["surface"],
+                    fg=c["text"],
+                    highlightbackground=c["border"],
+                    highlightcolor=c["border"]
+                )
+
+            elif tips == "surface2":
+                elements.configure(
+                    bg=c["surface2"],
+                    fg=c["text"]
+                )
+
+            elif tips == "text":
+                elements.configure(
+                    bg=c["surface"],
+                    fg=c["text"]
+                )
+
+            elif tips == "secondary":
+                elements.configure(
+                    bg=c["surface"],
+                    fg=c["secondary"]
+                )
+
+            elif tips == "hint":
+                elements.configure(
+                    bg=c["background"],
+                    fg=c["secondary"]
+                )
+
+            elif tips == "input":
+                elements.configure(
+                    bg=c["input"],
+                    fg=c["text"],
+                    insertbackground=c["text"],
+                    selectbackground=c["selected"],
+                    selectforeground=c["text"]
+                )
+
+            elif tips == "list":
+                elements.configure(
+                    bg=c["input"],
+                    fg=c["text"],
+                    selectbackground=c["selected"],
+                    selectforeground=c["text"]
+                )
+
+            elif tips == "button":
+                elements.configure(
+                    bg=c["surface2"],
+                    fg=c["text"],
+                    activebackground=c["selected"],
+                    activeforeground=c["text"]
+                )
+
+            elif tips == "primary":
+                elements.configure(
+                    bg=c["accent"],
+                    fg=c["accent_text"],
+                    activebackground=c["selected"],
+                    activeforeground=c["text"]
+                )
+
+            elif tips == "danger":
+                elements.configure(
+                    bg=c["danger"],
+                    fg=c["text"],
+                    activebackground=c["danger"],
+                    activeforeground=c["text"]
+                )
+
+            elif tips == "check":
+                elements.configure(
+                    bg=c["surface"],
+                    fg=c["text"],
+                    activebackground=c["surface"],
+                    activeforeground=c["text"],
+                    selectcolor=c["input"]
+                )
+
+            elif tips == "border":
+                elements.configure(
+                    bg=c["surface"],
+                    highlightbackground=c["border"]
+                )
+
+            elif tips == "scroll":
+                elements.configure(
+                    bg=c["surface2"],
+                    troughcolor=c["input"],
+                    activebackground=c["selected"],
+                    highlightbackground=c["surface"],
+                    bd=0,
+                    relief=tk.FLAT
+                )
+
+        except tk.TclError:
+            pass
+
+    rezima_poga.configure(
+        text="☀ Gaišais režīms"
+        if aktivais_rezims == "dark"
+        else "☾ Tumšais režīms"
+    )
+
+
+def mainit_rezimu():
+    global aktivais_rezims
+
+    aktivais_rezims = (
+        "light" if aktivais_rezims == "dark" else "dark"
+    )
+
+    pielietot_stilu()
+
+
+# =========================================================
+# PALĪGFUNKCIJAS
+# =========================================================
+
+def iegut_filtrētos_indeksus():
+    meklejums = meklešanas_ievade.get().strip().lower()
+    tikai_favoriti = favoritu_filtrs.get()
+
+    rezultati = []
+
+    for i, ieraksts in enumerate(katalogs):
+        if tikai_favoriti and not ieraksts["favorits"]:
             continue
 
-        # Meklē pēc nosaukuma vai žanra
-        if meklesanas_aktivs:
-            if (
-                meklesanas_aktivs not in ieraksts["nosaukums"].lower()
-                and meklesanas_aktivs not in ieraksts["zanrs"].lower()
-            ):
-                continue
-
-        zvaigzne = "★ " if ieraksts.get("favorits", False) else ""
-
         teksts = (
-            f"{zvaigzne}{indekss + 1}. {ieraksts['nosaukums']} | "
-            f"{ieraksts['tips']} | {ieraksts['zanrs']} | "
-            f"{ieraksts['vertejums']}/10 | "
-            f"[{ieraksts['statuss']}]"
+            ieraksts["nosaukums"] + " " +
+            ieraksts["tips"] + " " +
+            ieraksts["zanri"] + " " +
+            ieraksts["statuss"]
+        ).lower()
+
+        if meklejums and meklejums not in teksts:
+            continue
+
+        rezultati.append(i)
+
+    return rezultati
+
+
+def atjaunot_sarakstu():
+    saraksts.delete(0, tk.END)
+
+    for i in iegut_filtrētos_indeksus():
+        ieraksts = katalogs[i]
+
+        zvaigzne = "★ " if ieraksts["favorits"] else ""
+
+        vertejums = ieraksts["vertejums"]
+
+        if vertejums > 0:
+            vertejuma_teksts = f"{vertejums:g}/10"
+        else:
+            vertejuma_teksts = "Nav vērtējuma"
+
+        rinda = (
+            f"{zvaigzne}{ieraksts['nosaukums']}  "
+            f"·  {ieraksts['tips']}  ·  "
+            f"{vertejuma_teksts}  ·  "
+            f"{ieraksts['statuss']}"
         )
 
-        saraksta_logs.insert(tk.END, teksts)
-        redzamie_indeksi.append(indekss)
+        saraksts.insert(tk.END, rinda)
 
-    # Maina izlases pogas tekstu
-    if tikai_izlase:
-        izlases_poga.config(text="Rādīt visus")
-    else:
-        izlases_poga.config(text="Rādīt izlasi")
+    ierakstu_skaits.configure(
+        text=f"{len(iegut_filtrētos_indeksus())} ieraksti"
+    )
 
 
-# Atjauno žanru sarakstu atbilstoši izvēlētajam tipam
+def atlasitais_indekss():
+    atlase = saraksts.curselection()
+
+    if not atlase:
+        return None
+
+    indeksi = iegut_filtrētos_indeksus()
+    pozicija = atlase[0]
+
+    if pozicija >= len(indeksi):
+        return None
+
+    return indeksi[pozicija]
+
+
+def notirit_formu():
+    global redigējamais_indekss
+
+    nosaukuma_ievade.delete(0, tk.END)
+    zanru_ievade.delete(0, tk.END)
+    zanru_saraksts.selection_clear(0, tk.END)
+
+    tips_izvele.set("Filma")
+    statuss_izvele.set("Plānots")
+    vertejuma_ievade.delete(0, tk.END)
+    vertejuma_ievade.insert(0, "0")
+
+    favorits_var.set(False)
+
+    global redigējamais_indekss
+    redigējamais_indekss = None
+
+    saglabat_poga.configure(text="Pievienot ierakstu")
+
+
+def iegut_zanrus():
+    izveletie = [
+        zanru_saraksts.get(i)
+        for i in zanru_saraksts.curselection()
+    ]
+
+    papildu = [
+        z.strip()
+        for z in zanru_ievade.get().split(",")
+        if z.strip()
+    ]
+
+    visi = []
+
+    for z in izveletie + papildu:
+        if z not in visi:
+            visi.append(z)
+
+    return ", ".join(visi)
+
+
+# =========================================================
+# ŽANRU ATJAUNOŠANA
+# =========================================================
+
 def atjaunot_zanrus(event=None):
-    tips = izvele_tips.get()
-    pieejamie_zanri = ZANRI_PEC_TIPA.get(tips, [])
+    tips = tips_izvele.get()
 
     zanru_saraksts.delete(0, tk.END)
 
-    for zanrs in pieejamie_zanri:
+    for zanrs in ZANRI.get(tips, []):
         zanru_saraksts.insert(tk.END, zanrs)
 
 
-# Iegūst izvēlētos un lietotāja ievadītos žanrus
-def iegut_zanrus():
-    izveletie_indeksi = zanru_saraksts.curselection()
-    izveletie_zanri = []
+# =========================================================
+# PIEVIENOŠANA UN REDIĢĒŠANA
+# =========================================================
 
-    for indekss in izveletie_indeksi:
-        zanrs = zanru_saraksts.get(indekss)
-        izveletie_zanri.append(zanrs)
+def saglabat_ierakstu():
+    global redigējamais_indekss
 
-    papildu_teksts = ievade_cits_zanrs.get().strip()
-
-    if papildu_teksts != "":
-        papildu_zanri = papildu_teksts.split(",")
-
-        for zanrs in papildu_zanri:
-            zanrs = zanrs.strip()
-
-            if zanrs != "":
-                izveletie_zanri.append(zanrs)
-
-    # Noņem atkārtotus žanrus
-    unikāli_zanri = []
-
-    for zanrs in izveletie_zanri:
-        jau_pievienots = False
-
-        for ieprieksejais in unikāli_zanri:
-            if zanrs.lower() == ieprieksejais.lower():
-                jau_pievienots = True
-                break
-
-        if not jau_pievienots:
-            unikāli_zanri.append(zanrs)
-
-    return unikāli_zanri
-
-
-# Pievieno jaunu ierakstu katalogam
-def pievienot_ierakstu():
-    nosaukums = ievade_nosaukums.get().strip()
-    tips = izvele_tips.get()
+    nosaukums = nosaukuma_ievade.get().strip()
+    tips = tips_izvele.get()
     zanri = iegut_zanrus()
-    vertejuma_teksts = ievade_vertejums.get().strip()
-    statuss = izvele_statuss.get()
+    statuss = statuss_izvele.get()
 
-    if nosaukums == "":
-        messagebox.showerror(
-            "Kļūda",
-            "Nosaukums nedrīkst būt tukšs!"
-        )
-        return
-
-    if len(zanri) == 0:
-        messagebox.showerror(
-            "Kļūda",
-            "Izvēlies vai ievadi vismaz vienu žanru!"
-        )
-        return
-
-    if tips not in IERAKSTU_TIPI:
-        messagebox.showerror(
-            "Kļūda",
-            "Izvēlies derīgu ieraksta tipu!"
+    if not nosaukums:
+        messagebox.showwarning(
+            "Trūkst informācijas",
+            "Ievadi ieraksta nosaukumu."
         )
         return
 
     try:
-        vertejums = int(vertejuma_teksts)
+        vertejums = float(vertejuma_ievade.get())
+
+        if not 0 <= vertejums <= 10:
+            raise ValueError
+
     except ValueError:
-        messagebox.showerror(
-            "Kļūda",
-            "Vērtējumam jābūt veselam skaitlim!"
+        messagebox.showwarning(
+            "Nepareizs vērtējums",
+            "Vērtējumam jābūt skaitlim no 0 līdz 10."
         )
         return
 
-    if not (0 <= vertejums <= 10):
-        messagebox.showerror(
-            "Kļūda",
-            "Vērtējumam jābūt robežās no 0 līdz 10!"
-        )
-        return
-
-    katalogs.append({
+    ieraksts = {
         "nosaukums": nosaukums,
         "tips": tips,
-        "zanrs": ", ".join(zanri),
+        "zanri": zanri,
         "vertejums": vertejums,
         "statuss": statuss,
-        "favorits": False
-    })
+        "favorits": favorits_var.get()
+    }
 
-    ievade_nosaukums.delete(0, tk.END)
-    ievade_vertejums.delete(0, tk.END)
-    ievade_cits_zanrs.delete(0, tk.END)
+    if redigējamais_indekss is None:
+        katalogs.append(ieraksts)
+    else:
+        katalogs[redigējamais_indekss] = ieraksts
 
-    izvele_tips.set("Filma")
-    atjaunot_zanrus()
-    izvele_statuss.set("Pabeigts")
-
-    atjaunot_sarakstu()
     saglabat_datus()
-
-    messagebox.showinfo(
-        "Veiksmīgi",
-        f"'{nosaukums}' pievienots katalogam!"
-    )
-
-
-# Meklē ierakstus pēc nosaukuma vai žanra
-def meklet_kataloga():
-    global meklesanas_aktivs
-
-    meklesanas_aktivs = ievade_meklesana.get().strip().lower()
-
     atjaunot_sarakstu()
-
-    if len(redzamie_indeksi) == 0:
-        messagebox.showinfo(
-            "Meklēšana",
-            "Nekas netika atrasts!"
-        )
+    notirit_formu()
 
 
-# Parāda visus ierakstus
-def radit_visus():
-    global tikai_izlase, meklesanas_aktivs
+def ieladet_redigesanai(event=None):
+    global redigējamais_indekss
 
-    tikai_izlase = False
-    meklesanas_aktivs = ""
+    indekss = atlasitais_indekss()
 
-    ievade_meklesana.delete(0, tk.END)
+    if indekss is None:
+        return
 
-    atjaunot_sarakstu()
+    ieraksts = katalogs[indekss]
+
+    redigējamais_indekss = indekss
+
+    nosaukuma_ievade.delete(0, tk.END)
+    nosaukuma_ievade.insert(0, ieraksts["nosaukums"])
+
+    tips_izvele.set(ieraksts["tips"])
+    atjaunot_zanrus()
+
+    zanru_saraksts.selection_clear(0, tk.END)
+
+    ieraksta_zanri = [
+        z.strip() for z in ieraksts["zanri"].split(",")
+    ]
+
+    for i in range(zanru_saraksts.size()):
+        if zanru_saraksts.get(i) in ieraksta_zanri:
+            zanru_saraksts.selection_set(i)
+
+    pielagotie = [
+        z for z in ieraksta_zanri
+        if z not in ZANRI.get(ieraksts["tips"], [])
+    ]
+
+    zanru_ievade.delete(0, tk.END)
+    zanru_ievade.insert(0, ", ".join(pielagotie))
+
+    vertejuma_ievade.delete(0, tk.END)
+    vertejuma_ievade.insert(0, str(ieraksts["vertejums"]))
+
+    statuss_izvele.set(ieraksts["statuss"])
+    favorits_var.set(ieraksts["favorits"])
+
+    saglabat_poga.configure(text="Saglabāt izmaiņas")
 
 
-# Dzēš izvēlēto ierakstu
+# =========================================================
+# DZĒŠANA
+# =========================================================
+
 def dzest_ierakstu():
-    if len(katalogs) == 0:
+    indekss = atlasitais_indekss()
+
+    if indekss is None:
         messagebox.showwarning(
-            "Brīdinājums",
-            "Katalogs ir tukšs, nav ko dzēst!"
+            "Nav atlases",
+            "Vispirms izvēlies ierakstu."
         )
         return
 
-    izveletie = saraksta_logs.curselection()
-
-    if len(izveletie) == 0:
-        messagebox.showwarning(
-            "Brīdinājums",
-            "Vispirms sarakstā izvēlies ierakstu!"
-        )
-        return
-
-    saraksta_pozicija = izveletie[0]
-    istais_indekss = redzamie_indeksi[saraksta_pozicija]
-
-    dzestais_nosaukums = katalogs[istais_indekss]["nosaukums"]
+    nosaukums = katalogs[indekss]["nosaukums"]
 
     apstiprinajums = messagebox.askyesno(
         "Dzēst ierakstu",
-        f"Vai tiešām vēlies dzēst '{dzestais_nosaukums}'?"
+        f"Vai tiešām vēlies dzēst '{nosaukums}'?"
     )
 
-    if apstiprinajums:
-        katalogs.pop(istais_indekss)
+    if not apstiprinajums:
+        return
 
-        atjaunot_sarakstu()
-        saglabat_datus()
+    del katalogs[indekss]
+
+    saglabat_datus()
+    atjaunot_sarakstu()
+    notirit_formu()
 
 
-# Aprēķina kataloga statistiku
-def aprekinat_statistiku():
-    summa = 0
-    skaits = 0
-    maks = -1
-    labakais = ""
+# =========================================================
+# FAVORĪTI
+# =========================================================
 
-    for ieraksts in katalogs:
-        if ieraksts["vertejums"] > 0:
-            summa += ieraksts["vertejums"]
-            skaits += 1
+def mainit_favoritu():
+    indekss = atlasitais_indekss()
 
-            if ieraksts["vertejums"] > maks:
-                maks = ieraksts["vertejums"]
-                labakais = ieraksts["nosaukums"]
-
-    if skaits > 0:
-        videjais = round(summa / skaits, 2)
-
-        zinojums = (
-            f"Kopā katalogā: {len(katalogs)} ieraksti\n"
-            f"Novērtētie darbi: {skaits}\n"
-            f"Vidējais vērtējums: {videjais}/10\n"
-            f"Augstāk novērtētais: {labakais} ({maks}/10)"
+    if indekss is None:
+        messagebox.showwarning(
+            "Nav atlases",
+            "Vispirms izvēlies ierakstu."
         )
+        return
 
-    else:
-        zinojums = (
-            f"Kopā katalogā: {len(katalogs)} ieraksti\n"
-            "Vēl nav neviena novērtēta darba!"
+    katalogs[indekss]["favorits"] = not katalogs[indekss]["favorits"]
+
+    saglabat_datus()
+    atjaunot_sarakstu()
+
+
+def mainit_favoritu_filtru():
+    atjaunot_sarakstu()
+
+
+# =========================================================
+# STATISTIKA
+# =========================================================
+
+def radit_statistiku():
+    if not katalogs:
+        messagebox.showinfo(
+            "Statistika",
+            "Katalogs pašlaik ir tukšs."
         )
+        return
+
+    skaits = len(katalogs)
+
+    pabeigti = sum(
+        1 for i in katalogs
+        if i["statuss"] == "Pabeigts"
+    )
+
+    planoti = sum(
+        1 for i in katalogs
+        if i["statuss"] == "Plānots"
+    )
+
+    favoriti = sum(
+        1 for i in katalogs
+        if i["favorits"]
+    )
+
+    vertejumi = [
+        i["vertejums"]
+        for i in katalogs
+        if i["vertejums"] > 0
+    ]
+
+    videjais = (
+        sum(vertejumi) / len(vertejumi)
+        if vertejumi else 0
+    )
+
+    teksts = (
+        f"Kopējais ierakstu skaits: {skaits}\n"
+        f"Filmas: {sum(i['tips'] == 'Filma' for i in katalogs)}\n"
+        f"Seriāli: {sum(i['tips'] == 'Seriāls' for i in katalogs)}\n"
+        f"Anime: {sum(i['tips'] == 'Anime' for i in katalogs)}\n"
+        f"Spēles: {sum(i['tips'] == 'Spēle' for i in katalogs)}\n\n"
+        f"Pabeigti: {pabeigti}\n"
+        f"Plānoti: {planoti}\n"
+        f"Favorīti: {favoriti}\n\n"
+        f"Vidējais vērtējums: {videjais:.2f}/10"
+        if vertejumi else
+        f"Kopējais ierakstu skaits: {skaits}\n"
+        f"Pabeigti: {pabeigti}\n"
+        f"Plānoti: {planoti}\n"
+        f"Favorīti: {favoriti}\n\n"
+        "Vidējais vērtējums: nav pieejams"
+    )
+
+    messagebox.showinfo("Kataloga statistika", teksts)
+
+
+# =========================================================
+# NEJAUŠS IETEIKUMS
+# =========================================================
+
+def nejauss_ieteikums():
+    planotie = [
+        i for i in katalogs
+        if i["statuss"] == "Plānots"
+    ]
+
+    if not planotie:
+        messagebox.showinfo(
+            "Nejaušs ieteikums",
+            "Nav neviena plānota ieraksta."
+        )
+        return
+
+    ieraksts = random.choice(planotie)
+
+    zanri = ieraksts["zanri"] or "Nav norādīti"
 
     messagebox.showinfo(
-        "Kataloga statistika",
-        zinojums
+        "Tavs nākamais ieraksts",
+        f"{ieraksts['nosaukums']}\n\n"
+        f"Tips: {ieraksts['tips']}\n"
+        f"Žanri: {zanri}\n"
+        f"Vērtējums: {ieraksts['vertejums']:g}/10"
     )
 
 
-# Nejauši iesaka vienu no plānotajiem darbiem
-def nejauss_ieteikums():
-    planotie = []
+# =========================================================
+# VILKŠANA UN PĀRVIETOŠANA
+# =========================================================
 
-    for ieraksts in katalogs:
-        if ieraksts["statuss"] == "Plānots":
-            planotie.append(ieraksts)
+def vilksanas_sakums(event):
+    global vilkšanas_indekss
 
-    if len(planotie) > 0:
-        izvele = random.choice(planotie)
+    atlase = saraksts.nearest(event.y)
+    indeksi = iegut_filtrētos_indeksus()
 
-        zinojums = (
-            f"Šovakar iesakām:\n\n"
-            f"{izvele['nosaukums']}\n"
-            f"Tips: {izvele['tips']}\n"
-            f"Žanrs: {izvele['zanrs']}\n"
-            f"Vērtējums: {izvele['vertejums']}/10"
-        )
-
-        messagebox.showinfo(
-            "Ko skatīties / spēlēt šovakar?",
-            zinojums
-        )
-
+    if 0 <= atlase < len(indeksi):
+        vilkšanas_indekss = indeksi[atlase]
     else:
-        messagebox.showinfo(
-            "Nav plānoto darbu",
-            "Tev pašlaik nav neviena plānota ieraksta katalogā!"
-        )
+        vilkšanas_indekss = None
 
 
-# Pievieno vai noņem ierakstu no izlases
-def parslēgt_favoritu():
-    izveletie = saraksta_logs.curselection()
+def vilksanas_beigas(event):
+    global vilkšanas_indekss
 
-    if len(izveletie) == 0:
-        messagebox.showwarning(
-            "Brīdinājums",
-            "Vispirms sarakstā izvēlies ierakstu!"
-        )
+    if vilkšanas_indekss is None:
         return
 
-    saraksta_pozicija = izveletie[0]
-    istais_indekss = redzamie_indeksi[saraksta_pozicija]
+    indeksi = iegut_filtrētos_indeksus()
 
-    ieraksts = katalogs[istais_indekss]
-
-    # Maina favorīta statusu
-    ieraksts["favorits"] = not ieraksts.get("favorits", False)
-
-    saglabat_datus()
-    atjaunot_sarakstu()
-
-    if ieraksts["favorits"]:
-        messagebox.showinfo(
-            "Izlase",
-            f"'{ieraksts['nosaukums']}' pievienots izlasei!"
-        )
-    else:
-        messagebox.showinfo(
-            "Izlase",
-            f"'{ieraksts['nosaukums']}' noņemts no izlases!"
-        )
-
-
-# Pārslēdz izlases filtru
-def parslēgt_izlases_filtru():
-    global tikai_izlase
-
-    tikai_izlase = not tikai_izlase
-
-    atjaunot_sarakstu()
-
-
-# =========================
-# DRAG & DROP FUNKCIJAS
-# =========================
-
-# Sāk ieraksta vilkšanu
-def sakt_vilksanu(event):
-    global vilksanas_indekss
-
-    pozicija = saraksta_logs.nearest(event.y)
-
-    # Pārbauda, vai pele atrodas uz reāla ieraksta
-    ieraksta_robezas = saraksta_logs.bbox(pozicija)
-
-    if ieraksta_robezas is None:
-        vilksanas_indekss = None
+    if not indeksi:
+        vilkšanas_indekss = None
         return
 
-    y_sakums = ieraksta_robezas[1]
-    augstums = ieraksta_robezas[3]
+    merkis_pozicija = saraksts.nearest(event.y)
 
-    if not (y_sakums <= event.y <= y_sakums + augstums):
-        vilksanas_indekss = None
-        return
+    if merkis_pozicija < 0:
+        merkis_pozicija = 0
 
-    if pozicija >= len(redzamie_indeksi):
-        vilksanas_indekss = None
-        return
+    if merkis_pozicija >= len(indeksi):
+        merkis_pozicija = len(indeksi) - 1
 
-    vilksanas_indekss = pozicija
+    merkis_indekss = indeksi[merkis_pozicija]
 
-    saraksta_logs.selection_clear(0, tk.END)
-    saraksta_logs.selection_set(pozicija)
+    if vilkšanas_indekss != merkis_indekss:
+        ieraksts = katalogs.pop(vilkšanas_indekss)
 
+        if vilkšanas_indekss < merkis_indekss:
+            merkis_indekss -= 1
 
-# Pārvieto ierakstu uz jauno vietu
-def beigt_vilksanu(event):
-    global vilksanas_indekss
+        katalogs.insert(merkis_indekss, ieraksts)
 
-    if vilksanas_indekss is None:
-        return
-
-    if len(redzamie_indeksi) == 0:
-        vilksanas_indekss = None
-        return
-
-    sakuma_pozicija = vilksanas_indekss
-    beigu_pozicija = saraksta_logs.nearest(event.y)
-
-    # Ierobežo mērķa pozīciju
-    if beigu_pozicija < 0:
-        beigu_pozicija = 0
-
-    if beigu_pozicija >= len(redzamie_indeksi):
-        beigu_pozicija = len(redzamie_indeksi) - 1
-
-    # Pārbauda, vai ieraksts tiešām ir pārvietots
-    if sakuma_pozicija != beigu_pozicija:
-
-        # Iegūst tikai pašlaik redzamos ierakstus
-        redzamie_ieraksti = []
-
-        for indekss in redzamie_indeksi:
-            redzamie_ieraksti.append(katalogs[indekss])
-
-        # Pārvieto izvēlēto ierakstu redzamajā sarakstā
-        parvietojamais = redzamie_ieraksti.pop(sakuma_pozicija)
-
-        redzamie_ieraksti.insert(
-            beigu_pozicija,
-            parvietojamais
-        )
-
-        # Atjauno redzamo ierakstu vietas katalogā
-        # Pārējie, filtrā paslēptie ieraksti paliek savās vietās
-        for i, indekss in enumerate(redzamie_indeksi):
-            katalogs[indekss] = redzamie_ieraksti[i]
-
-        # Saglabā jauno secību
         saglabat_datus()
-
-        # Atjauno sarakstu
         atjaunot_sarakstu()
 
-        # Atzīmē pārvietoto ierakstu
-        saraksta_logs.selection_set(beigu_pozicija)
-        saraksta_logs.activate(beigu_pozicija)
-
-    vilksanas_indekss = None
+    vilkšanas_indekss = None
 
 
-# Saglabā datus un aizver programmu
-def aizvert_programmu():
-    saglabat_datus()
-    logs.destroy()
+# =========================================================
+# GALVENĀ LOGA IZVEIDE
+# =========================================================
+
+root = tk.Tk()
+root.title("Filmu un spēļu katalogs v2.5")
+root.geometry("1150x750")
+root.minsize(950, 650)
 
 
-# GALVENAIS LOGS
-logs = tk.Tk()
-logs.title("Filmu un spēļu katalogs v2.0")
-logs.geometry("650x700")
-logs.configure(bg="#f0f4f8")
+# =========================================================
+# GALVENE
+# =========================================================
 
-logs.protocol("WM_DELETE_WINDOW", aizvert_programmu)
+galvene = izveidot_rami(root, "background")
+galvene.pack(fill=tk.X, padx=25, pady=(22, 12))
 
+virsraksta_bloks = izveidot_rami(galvene, "background")
+virsraksta_bloks.pack(side=tk.LEFT)
 
-# Virsraksts
-virsraksts = tk.Label(
-    logs,
-    text="Mans filmu un spēļu katalogs (v2.0)",
-    font=("Arial", 16, "bold"),
-    bg="#f0f4f8",
-    fg="#1e293b"
+virsraksts = izveidot_tekstu(
+    virsraksta_bloks,
+    "Filmu un spēļu katalogs",
+    "background",
+    font=("Arial", 22, "bold")
 )
-virsraksts.pack(pady=10)
+virsraksts.pack(anchor="w")
 
-
-# Meklēšanas josla
-meklesanas_ramis = tk.Frame(
-    logs,
-    bg="#f0f4f8"
-)
-meklesanas_ramis.pack(
-    pady=5,
-    padx=15,
-    fill=tk.X
-)
-
-tk.Label(
-    meklesanas_ramis,
-    text="Meklēt (nosaukums/žanrs):",
-    bg="#f0f4f8",
-    font=("Arial", 10)
-).pack(side=tk.LEFT)
-
-ievade_meklesana = tk.Entry(
-    meklesanas_ramis,
-    width=22,
+apakstvirsraksts = izveidot_tekstu(
+    virsraksta_bloks,
+    "Tava filmu, seriālu, anime un spēļu izlase",
+    "hint",
     font=("Arial", 10)
 )
-ievade_meklesana.pack(
-    side=tk.LEFT,
-    padx=8
+apakstvirsraksts.pack(anchor="w", pady=(2, 0))
+
+rezima_poga = izveidot_pogu(
+    galvene,
+    "☀ Gaišais režīms",
+    mainit_rezimu
+)
+rezima_poga.pack(side=tk.RIGHT)
+
+
+# =========================================================
+# GALVENAIS SATURS
+# =========================================================
+
+saturs = izveidot_rami(root, "background")
+saturs.pack(fill=tk.BOTH, expand=True, padx=25, pady=10)
+
+saturs.grid_columnconfigure(0, weight=1)
+saturs.grid_columnconfigure(1, weight=2)
+saturs.grid_rowconfigure(0, weight=1)
+
+
+# =========================================================
+# KREISĀ PUSE — IEVADES FORMA
+# =========================================================
+
+forma = izveidot_rami(saturs, "surface", highlightthickness=1)
+forma.grid(
+    row=0,
+    column=0,
+    sticky="nsew",
+    padx=(0, 12)
 )
 
-tk.Button(
-    meklesanas_ramis,
-    text="Meklēt",
-    command=meklet_kataloga,
-    bg="#e2e8f0"
-).pack(
-    side=tk.LEFT,
-    padx=3
-)
+forma.grid_columnconfigure(0, weight=1)
 
-tk.Button(
-    meklesanas_ramis,
-    text="Rādīt visus",
-    command=radit_visus,
-    bg="#e2e8f0"
-).pack(
-    side=tk.LEFT,
-    padx=3
-)
-
-
-# Saraksta bloks
-saraksta_ramis = tk.Frame(
-    logs,
-    bg="#f0f4f8"
-)
-saraksta_ramis.pack(
-    pady=5,
-    padx=15,
-    fill=tk.X
-)
-
-saraksta_logs = tk.Listbox(
-    saraksta_ramis,
-    width=85,
-    height=10,
-    font=("Consolas", 10),
-    bg="#ffffff",
-    fg="#0f172a",
-    selectbackground="#3b82f6",
-    exportselection=False
-)
-saraksta_logs.pack(fill=tk.X)
-
-# Drag & Drop peles notikumi
-saraksta_logs.bind("<Button-1>", sakt_vilksanu)
-saraksta_logs.bind("<ButtonRelease-1>", beigt_vilksanu)
-
-
-# DARBĪBU POGU BLOKS
-darbibu_ramis = tk.Frame(
-    logs,
-    bg="#f0f4f8"
-)
-darbibu_ramis.pack(
-    pady=5,
-    padx=15,
-    fill=tk.X
-)
-
-
-# Dzēšanas poga
-tk.Button(
-    darbibu_ramis,
-    text="Dzēst izvēlēto",
-    command=dzest_ierakstu,
-    bg="#ef4444",
-    fg="white",
-    font=("Arial", 10, "bold"),
-    padx=10
-).pack(side=tk.LEFT)
-
-
-# Izlases poga
-tk.Button(
-    darbibu_ramis,
-    text="★ Izlasei / noņemt",
-    command=parslēgt_favoritu,
-    bg="#f59e0b",
-    fg="white",
-    font=("Arial", 10, "bold"),
-    padx=8
-).pack(
-    side=tk.LEFT,
-    padx=5
-)
-
-
-# Nejaušā ieteikuma poga
-tk.Button(
-    darbibu_ramis,
-    text="Ko izvēlēties šovakar?",
-    command=nejauss_ieteikums,
-    bg="#6366f1",
-    fg="white",
-    font=("Arial", 10, "bold"),
-    padx=10
-).pack(
-    side=tk.LEFT,
-    padx=5
-)
-
-
-# Statistikas poga
-tk.Button(
-    darbibu_ramis,
-    text="Statistika",
-    command=aprekinat_statistiku,
-    bg="#10b981",
-    fg="white",
-    font=("Arial", 10, "bold"),
-    padx=10
-).pack(side=tk.RIGHT)
-
-
-# Izlases filtra poga
-izlases_poga = tk.Button(
-    meklesanas_ramis,
-    text="Rādīt izlasi",
-    command=parslēgt_izlases_filtru,
-    bg="#fde68a"
-)
-izlases_poga.pack(
-    side=tk.LEFT,
-    padx=3
-)
-
-
-# Ievades formas bloks
-formas_ramis = tk.LabelFrame(
-    logs,
-    text=" Pievienot jaunu ierakstu ",
-    font=("Arial", 10, "bold"),
-    bg="#f0f4f8",
-    fg="#334155",
-    padx=15,
-    pady=10
-)
-formas_ramis.pack(
-    pady=10,
-    padx=15,
-    fill=tk.X
-)
+izveidot_tekstu(
+    forma,
+    "Pievienot ierakstu",
+    "text",
+    font=("Arial", 15, "bold")
+).pack(anchor="w", padx=18, pady=(18, 15))
 
 
 # Nosaukums
-tk.Label(
-    formas_ramis,
-    text="Nosaukums:",
-    bg="#f0f4f8",
-    font=("Arial", 10)
-).grid(
-    row=0,
-    column=0,
-    sticky="w",
-    pady=4
-)
 
-ievade_nosaukums = tk.Entry(
-    formas_ramis,
-    width=35,
-    font=("Arial", 10)
-)
-ievade_nosaukums.grid(
-    row=0,
-    column=1,
-    sticky="w",
-    pady=4,
-    padx=10
-)
+izveidot_tekstu(
+    forma,
+    "Nosaukums",
+    "secondary"
+).pack(anchor="w", padx=18)
+
+nosaukuma_ievade = izveidot_ievadi(forma)
+nosaukuma_ievade.pack(fill=tk.X, padx=18, pady=(5, 12), ipady=7)
 
 
 # Tips
-tk.Label(
-    formas_ramis,
-    text="Tips:",
-    bg="#f0f4f8",
+
+izveidot_tekstu(
+    forma,
+    "Tips",
+    "secondary"
+).pack(anchor="w", padx=18)
+
+tips_izvele = ttk.Combobox(
+    forma,
+    values=IERAKSTU_TIPI,
+    state="readonly",
+    style="Catalog.TCombobox",
     font=("Arial", 10)
-).grid(
-    row=1,
-    column=0,
-    sticky="w",
-    pady=4
 )
-
-izvele_tips = tk.StringVar(value="Filma")
-
-izvelne_tips = tk.OptionMenu(
-    formas_ramis,
-    izvele_tips,
-    *IERAKSTU_TIPI,
-    command=atjaunot_zanrus
-)
-izvelne_tips.config(
-    width=15,
-    bg="#e2e8f0"
-)
-izvelne_tips.grid(
-    row=1,
-    column=1,
-    sticky="w",
-    pady=4,
-    padx=10
-)
+tips_izvele.set("Filma")
+tips_izvele.pack(fill=tk.X, padx=18, pady=(5, 12), ipady=4)
+tips_izvele.bind("<<ComboboxSelected>>", atjaunot_zanrus)
 
 
-# Žanru izvēle
-tk.Label(
-    formas_ramis,
-    text="Žanri:",
-    bg="#f0f4f8",
-    font=("Arial", 10)
-).grid(
-    row=2,
-    column=0,
-    sticky="nw",
-    pady=4
-)
+# Žanri
 
-zanru_saraksts = tk.Listbox(
-    formas_ramis,
-    width=35,
+izveidot_tekstu(
+    forma,
+    "Žanri (vari izvēlēties vairākus)",
+    "secondary"
+).pack(anchor="w", padx=18)
+
+zanru_saraksts = izveidot_sarakstu(
+    forma,
     height=5,
     selectmode=tk.MULTIPLE,
-    exportselection=False,
-    font=("Arial", 10),
-    bg="white",
-    selectbackground="#3b82f6"
+    exportselection=False
 )
-zanru_saraksts.grid(
-    row=2,
-    column=1,
-    sticky="w",
-    pady=4,
-    padx=10
-)
+zanru_saraksts.pack(fill=tk.X, padx=18, pady=(5, 5))
 
-# Paskaidrojums par vairāku žanru izvēli
-tk.Label(
-    formas_ramis,
-    text="Izvēlies vairākus ar Ctrl vai Shift.",
-    bg="#f0f4f8",
-    fg="#64748b",
+izveidot_tekstu(
+    forma,
+    "Papildu žanri (atdalīti ar komatiem)",
+    "secondary",
     font=("Arial", 9)
-).grid(
-    row=3,
-    column=1,
-    sticky="w",
-    padx=10
-)
+).pack(anchor="w", padx=18, pady=(4, 0))
 
-
-# Iespēja ievadīt savus žanrus
-tk.Label(
-    formas_ramis,
-    text="Citi žanri:",
-    bg="#f0f4f8",
-    font=("Arial", 10)
-).grid(
-    row=4,
-    column=0,
-    sticky="w",
-    pady=4
-)
-
-ievade_cits_zanrs = tk.Entry(
-    formas_ramis,
-    width=35,
-    font=("Arial", 10)
-)
-ievade_cits_zanrs.grid(
-    row=4,
-    column=1,
-    sticky="w",
-    pady=4,
-    padx=10
-)
-
-tk.Label(
-    formas_ramis,
-    text="Vairākus atdali ar komatiem.",
-    bg="#f0f4f8",
-    fg="#64748b",
-    font=("Arial", 9)
-).grid(
-    row=5,
-    column=1,
-    sticky="w",
-    padx=10
-)
+zanru_ievade = izveidot_ievadi(forma)
+zanru_ievade.pack(fill=tk.X, padx=18, pady=(5, 12), ipady=7)
 
 
 # Vērtējums
-tk.Label(
-    formas_ramis,
-    text="Vērtējums (0–10):",
-    bg="#f0f4f8",
-    font=("Arial", 10)
-).grid(
-    row=6,
-    column=0,
-    sticky="w",
-    pady=4
-)
 
-ievade_vertejums = tk.Entry(
-    formas_ramis,
-    width=10,
-    font=("Arial", 10)
-)
-ievade_vertejums.grid(
-    row=6,
-    column=1,
-    sticky="w",
-    pady=4,
-    padx=10
-)
+izveidot_tekstu(
+    forma,
+    "Vērtējums (0–10)",
+    "secondary"
+).pack(anchor="w", padx=18)
+
+vertejuma_ievade = izveidot_ievadi(forma)
+vertejuma_ievade.insert(0, "0")
+vertejuma_ievade.pack(fill=tk.X, padx=18, pady=(5, 12), ipady=7)
 
 
 # Statuss
-tk.Label(
-    formas_ramis,
-    text="Statuss:",
-    bg="#f0f4f8",
+
+izveidot_tekstu(
+    forma,
+    "Statuss",
+    "secondary"
+).pack(anchor="w", padx=18)
+
+statuss_izvele = ttk.Combobox(
+    forma,
+    values=STATUŠI,
+    state="readonly",
+    style="Catalog.TCombobox",
     font=("Arial", 10)
-).grid(
-    row=7,
-    column=0,
-    sticky="w",
-    pady=4
 )
+statuss_izvele.set("Plānots")
+statuss_izvele.pack(fill=tk.X, padx=18, pady=(5, 12), ipady=4)
 
-izvele_statuss = tk.StringVar(value="Pabeigts")
 
-izvelne_statuss = tk.OptionMenu(
-    formas_ramis,
-    izvele_statuss,
-    "Pabeigts",
-    "Plānots"
+# Favorīts
+
+favorits_var = tk.BooleanVar(value=False)
+
+favoritu_izvele = tk.Checkbutton(
+    forma,
+    text="Pievienot favorītiem",
+    variable=favorits_var,
+    font=("Arial", 10),
+    bd=0,
+    highlightthickness=0,
+    anchor="w"
 )
-izvelne_statuss.config(
-    width=15,
-    bg="#e2e8f0"
+registret_stilu(favoritu_izvele, "check")
+favoritu_izvele.pack(fill=tk.X, padx=18, pady=(0, 12))
+
+
+# Saglabāšanas pogas
+
+saglabat_poga = izveidot_pogu(
+    forma,
+    "Pievienot ierakstu",
+    saglabat_ierakstu,
+    "primary",
+    font=("Arial", 10, "bold")
 )
-izvelne_statuss.grid(
-    row=7,
+saglabat_poga.pack(fill=tk.X, padx=18, pady=(5, 5))
+
+izveidot_pogu(
+    forma,
+    "Notīrīt formu",
+    notirit_formu
+).pack(fill=tk.X, padx=18, pady=(0, 15))
+
+
+# =========================================================
+# LABĀ PUSE — KATALOGS
+# =========================================================
+
+kataloga_puse = izveidot_rami(saturs, "surface", highlightthickness=1)
+kataloga_puse.grid(
+    row=0,
     column=1,
-    sticky="w",
-    pady=4,
-    padx=10
+    sticky="nsew"
+)
+
+kataloga_puse.grid_rowconfigure(2, weight=1)
+kataloga_puse.grid_columnconfigure(0, weight=1)
+
+
+# Kataloga virsraksts
+
+kataloga_virsraksts = izveidot_rami(
+    kataloga_puse,
+    "surface"
+)
+kataloga_virsraksts.pack(
+    fill=tk.X,
+    padx=18,
+    pady=(18, 12)
+)
+
+izveidot_tekstu(
+    kataloga_virsraksts,
+    "Mans katalogs",
+    "text",
+    font=("Arial", 15, "bold")
+).pack(side=tk.LEFT)
+
+ierakstu_skaits = izveidot_tekstu(
+    kataloga_virsraksts,
+    "0 ieraksti",
+    "secondary"
+)
+ierakstu_skaits.pack(side=tk.RIGHT)
+
+
+# Meklēšana
+
+meklesanas_ramis = izveidot_rami(
+    kataloga_puse,
+    "surface"
+)
+meklesanas_ramis.pack(
+    fill=tk.X,
+    padx=18,
+    pady=(0, 10)
+)
+
+izveidot_tekstu(
+    meklesanas_ramis,
+    "Meklēt nosaukumu, tipu vai žanru",
+    "secondary"
+).pack(anchor="w")
+
+meklešanas_ievade = izveidot_ievadi(meklesanas_ramis)
+meklešanas_ievade.pack(fill=tk.X, pady=(5, 5), ipady=7)
+meklešanas_ievade.bind(
+    "<KeyRelease>",
+    lambda event: atjaunot_sarakstu()
 )
 
 
-# Pievienošanas poga
-poga_pievienot = tk.Button(
-    logs,
-    text="Pievienot katalogam",
-    command=pievienot_ierakstu,
-    font=("Arial", 11, "bold"),
-    bg="#2563eb",
-    fg="white",
-    padx=15,
-    pady=6,
-    cursor="hand2"
+# Favorītu filtrs
+
+favoritu_filtrs = tk.BooleanVar(value=False)
+
+favoritu_filtra_poga = tk.Checkbutton(
+    meklesanas_ramis,
+    text="Rādīt tikai favorītus",
+    variable=favoritu_filtrs,
+    command=mainit_favoritu_filtru,
+    font=("Arial", 9),
+    bd=0,
+    highlightthickness=0,
+    anchor="w"
 )
-poga_pievienot.pack(pady=8)
+registret_stilu(favoritu_filtra_poga, "check")
+favoritu_filtra_poga.pack(anchor="w", pady=(2, 5))
 
 
-# Sākotnēji parāda visus žanrus un ierakstus
+# Ierakstu saraksts
+
+saraksta_ramis = izveidot_rami(
+    kataloga_puse,
+    "surface"
+)
+saraksta_ramis.pack(
+    fill=tk.BOTH,
+    expand=True,
+    padx=18,
+    pady=(0, 10)
+)
+
+saraksta_ramis.grid_rowconfigure(0, weight=1)
+saraksta_ramis.grid_columnconfigure(0, weight=1)
+
+saraksts = izveidot_sarakstu(
+    saraksta_ramis,
+    selectmode=tk.SINGLE,
+    activestyle="none",
+    font=("Arial", 10)
+)
+saraksts.grid(
+    row=0,
+    column=0,
+    sticky="nsew"
+)
+
+ritjosla = tk.Scrollbar(
+    saraksta_ramis,
+    orient=tk.VERTICAL,
+    command=saraksts.yview
+)
+registret_stilu(ritjosla, "scroll")
+ritjosla.grid(row=0, column=1, sticky="ns")
+
+saraksts.configure(yscrollcommand=ritjosla.set)
+
+saraksts.bind("<Double-Button-1>", ieladet_redigesanai)
+
+saraksts.bind("<Button-1>", vilksanas_sakums)
+saraksts.bind("<ButtonRelease-1>", vilksanas_beigas)
+
+
+# =========================================================
+# DARBĪBU POGAS
+# =========================================================
+
+darbibu_ramis = izveidot_rami(
+    kataloga_puse,
+    "surface"
+)
+darbibu_ramis.pack(
+    fill=tk.X,
+    padx=18,
+    pady=(0, 18)
+)
+
+darbibu_ramis.grid_columnconfigure(0, weight=1)
+darbibu_ramis.grid_columnconfigure(1, weight=1)
+
+izveidot_pogu(
+    darbibu_ramis,
+    "Rediģēt",
+    ieladet_redigesanai
+).grid(row=0, column=0, sticky="ew", padx=(0, 5), pady=4)
+
+izveidot_pogu(
+    darbibu_ramis,
+    "Dzēst",
+    dzest_ierakstu,
+    "danger"
+).grid(row=0, column=1, sticky="ew", padx=(5, 0), pady=4)
+
+izveidot_pogu(
+    darbibu_ramis,
+    "★ Favorīts",
+    mainit_favoritu
+).grid(row=1, column=0, sticky="ew", padx=(0, 5), pady=4)
+
+izveidot_pogu(
+    darbibu_ramis,
+    "Statistika",
+    radit_statistiku
+).grid(row=1, column=1, sticky="ew", padx=(5, 0), pady=4)
+
+izveidot_pogu(
+    darbibu_ramis,
+    "Nejaušs ieteikums",
+    nejauss_ieteikums
+).grid(
+    row=2,
+    column=0,
+    columnspan=2,
+    sticky="ew",
+    pady=(5, 0)
+)
+
+
+# =========================================================
+# PROGRAMMAS PALAIŠANA
+# =========================================================
+
+ieladet_datus()
 atjaunot_zanrus()
 atjaunot_sarakstu()
+pielietot_stilu()
 
-
-# Palaiž programmu
-logs.mainloop()
+root.mainloop()

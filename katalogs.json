@@ -2,15 +2,15 @@
     {
         "nosaukums": "Interstellar",
         "tips": "Filma",
-        "zanrs": "Sci-Fi",
-        "vertejums": 9,
+        "zanri": "Sci-Fi",
+        "vertejums": 9.0,
         "statuss": "Pabeigts",
         "favorits": false
     },
     {
         "nosaukums": "The Witcher 3",
         "tips": "Spēle",
-        "zanrs": "RPG",
+        "zanri": "RPG",
         "vertejums": 10,
         "statuss": "Pabeigts",
         "favorits": false
@@ -18,7 +18,7 @@
     {
         "nosaukums": "Dune: Part Two",
         "tips": "Filma",
-        "zanrs": "Sci-Fi",
+        "zanri": "Sci-Fi",
         "vertejums": 0,
         "statuss": "Plānots",
         "favorits": false
@@ -26,16 +26,16 @@
     {
         "nosaukums": "Minecraft",
         "tips": "Spēle",
-        "zanrs": "Sandbox",
-        "vertejums": 8,
+        "zanri": "Sandbox",
+        "vertejums": 8.0,
         "statuss": "Pabeigts",
         "favorits": false
     },
     {
         "nosaukums": "Chainsaw Man",
         "tips": "Filma",
-        "zanrs": "Animation",
-        "vertejums": 9,
+        "zanri": "Animation",
+        "vertejums": 9.0,
         "statuss": "Pabeigts",
         "favorits": false
     }
