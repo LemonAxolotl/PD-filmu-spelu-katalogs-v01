@@ -1,5 +1,5 @@
 
-# Filmu un spēļu katalogs v2.0 (Tkinter)
+# Filmu un spēļu katalogs v2.5 (Tkinter)
 
 import tkinter as tk
 from tkinter import messagebox
@@ -176,6 +176,9 @@ redzamie_indeksi = []
 # Izlases un meklēšanas filtri
 tikai_izlase = False
 meklesanas_aktivs = ""
+
+# Drag & Drop mainīgais
+vilksanas_indekss = None
 
 
 # Atjauno saraksta logu
@@ -509,6 +512,96 @@ def parslēgt_izlases_filtru():
     atjaunot_sarakstu()
 
 
+# =========================
+# DRAG & DROP FUNKCIJAS
+# =========================
+
+# Sāk ieraksta vilkšanu
+def sakt_vilksanu(event):
+    global vilksanas_indekss
+
+    pozicija = saraksta_logs.nearest(event.y)
+
+    # Pārbauda, vai pele atrodas uz reāla ieraksta
+    ieraksta_robezas = saraksta_logs.bbox(pozicija)
+
+    if ieraksta_robezas is None:
+        vilksanas_indekss = None
+        return
+
+    y_sakums = ieraksta_robezas[1]
+    augstums = ieraksta_robezas[3]
+
+    if not (y_sakums <= event.y <= y_sakums + augstums):
+        vilksanas_indekss = None
+        return
+
+    if pozicija >= len(redzamie_indeksi):
+        vilksanas_indekss = None
+        return
+
+    vilksanas_indekss = pozicija
+
+    saraksta_logs.selection_clear(0, tk.END)
+    saraksta_logs.selection_set(pozicija)
+
+
+# Pārvieto ierakstu uz jauno vietu
+def beigt_vilksanu(event):
+    global vilksanas_indekss
+
+    if vilksanas_indekss is None:
+        return
+
+    if len(redzamie_indeksi) == 0:
+        vilksanas_indekss = None
+        return
+
+    sakuma_pozicija = vilksanas_indekss
+    beigu_pozicija = saraksta_logs.nearest(event.y)
+
+    # Ierobežo mērķa pozīciju
+    if beigu_pozicija < 0:
+        beigu_pozicija = 0
+
+    if beigu_pozicija >= len(redzamie_indeksi):
+        beigu_pozicija = len(redzamie_indeksi) - 1
+
+    # Pārbauda, vai ieraksts tiešām ir pārvietots
+    if sakuma_pozicija != beigu_pozicija:
+
+        # Iegūst tikai pašlaik redzamos ierakstus
+        redzamie_ieraksti = []
+
+        for indekss in redzamie_indeksi:
+            redzamie_ieraksti.append(katalogs[indekss])
+
+        # Pārvieto izvēlēto ierakstu redzamajā sarakstā
+        parvietojamais = redzamie_ieraksti.pop(sakuma_pozicija)
+
+        redzamie_ieraksti.insert(
+            beigu_pozicija,
+            parvietojamais
+        )
+
+        # Atjauno redzamo ierakstu vietas katalogā
+        # Pārējie, filtrā paslēptie ieraksti paliek savās vietās
+        for i, indekss in enumerate(redzamie_indeksi):
+            katalogs[indekss] = redzamie_ieraksti[i]
+
+        # Saglabā jauno secību
+        saglabat_datus()
+
+        # Atjauno sarakstu
+        atjaunot_sarakstu()
+
+        # Atzīmē pārvietoto ierakstu
+        saraksta_logs.selection_set(beigu_pozicija)
+        saraksta_logs.activate(beigu_pozicija)
+
+    vilksanas_indekss = None
+
+
 # Saglabā datus un aizver programmu
 def aizvert_programmu():
     saglabat_datus()
@@ -517,7 +610,7 @@ def aizvert_programmu():
 
 # GALVENAIS LOGS
 logs = tk.Tk()
-logs.title("Filmu un spēļu katalogs v2.0")
+logs.title("Filmu un spēļu katalogs v2.5")
 logs.geometry("650x700")
 logs.configure(bg="#f0f4f8")
 
@@ -527,7 +620,7 @@ logs.protocol("WM_DELETE_WINDOW", aizvert_programmu)
 # Virsraksts
 virsraksts = tk.Label(
     logs,
-    text="Mans filmu un spēļu katalogs (v2.0)",
+    text="Mans filmu un spēļu katalogs (v2.5)",
     font=("Arial", 16, "bold"),
     bg="#f0f4f8",
     fg="#1e293b"
@@ -602,9 +695,14 @@ saraksta_logs = tk.Listbox(
     font=("Consolas", 10),
     bg="#ffffff",
     fg="#0f172a",
-    selectbackground="#3b82f6"
+    selectbackground="#3b82f6",
+    exportselection=False
 )
 saraksta_logs.pack(fill=tk.X)
+
+# Drag & Drop peles notikumi
+saraksta_logs.bind("<Button-1>", sakt_vilksanu)
+saraksta_logs.bind("<ButtonRelease-1>", beigt_vilksanu)
 
 
 # DARBĪBU POGU BLOKS
