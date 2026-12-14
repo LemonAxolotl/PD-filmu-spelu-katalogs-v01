@@ -2,7 +2,7 @@
 # Filmu un spēļu katalogs v2.0 (Tkinter)
 
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox
 import json
 import random
 from pathlib import Path
@@ -21,7 +21,7 @@ IERAKSTU_TIPI = [
 ]
 
 
-# Žanri, kas pieejami katram ieraksta tipam
+# Žanri katram ieraksta tipam
 ZANRI_PEC_TIPA = {
     "Filma": [
         "Action",
@@ -182,31 +182,73 @@ def atjaunot_sarakstu():
         redzamie_indeksi.append(indekss)
 
 
-# Atjauno žanru izvēlni atbilstoši izvēlētajam tipam
+# Atjauno žanru sarakstu atbilstoši izvēlētajam tipam
 def atjaunot_zanrus(event=None):
     tips = izvele_tips.get()
     pieejamie_zanri = ZANRI_PEC_TIPA.get(tips, [])
 
-    izvelne_zanri["values"] = pieejamie_zanri
+    zanru_saraksts.delete(0, tk.END)
 
-    if pieejamie_zanri:
-        izvele_zanrs.set(pieejamie_zanri[0])
-    else:
-        izvele_zanrs.set("")
+    for zanrs in pieejamie_zanri:
+        zanru_saraksts.insert(tk.END, zanrs)
+
+
+# Iegūst izvēlētos un lietotāja ievadītos žanrus
+def iegut_zanrus():
+    izveletie_indeksi = zanru_saraksts.curselection()
+    izveletie_zanri = []
+
+    for indekss in izveletie_indeksi:
+        zanrs = zanru_saraksts.get(indekss)
+        izveletie_zanri.append(zanrs)
+
+    papildu_teksts = ievade_cits_zanrs.get().strip()
+
+    if papildu_teksts != "":
+        papildu_zanri = papildu_teksts.split(",")
+
+        for zanrs in papildu_zanri:
+            zanrs = zanrs.strip()
+
+            if zanrs != "":
+                izveletie_zanri.append(zanrs)
+
+    # Noņem atkārtotus žanrus
+    unikāli_zanri = []
+
+    for zanrs in izveletie_zanri:
+        jau_pievienots = False
+
+        for ieprieksejais in unikāli_zanri:
+            if zanrs.lower() == ieprieksejais.lower():
+                jau_pievienots = True
+                break
+
+        if not jau_pievienots:
+            unikāli_zanri.append(zanrs)
+
+    return unikāli_zanri
 
 
 # Pievieno jaunu ierakstu katalogam
 def pievienot_ierakstu():
     nosaukums = ievade_nosaukums.get().strip()
     tips = izvele_tips.get()
-    zanrs = izvele_zanrs.get().strip()
+    zanri = iegut_zanrus()
     vertejuma_teksts = ievade_vertejums.get().strip()
     statuss = izvele_statuss.get()
 
-    if nosaukums == "" or zanrs == "":
+    if nosaukums == "":
         messagebox.showerror(
             "Kļūda",
-            "Nosaukums un žanrs nedrīkst būt tukši!"
+            "Nosaukums nedrīkst būt tukšs!"
+        )
+        return
+
+    if len(zanri) == 0:
+        messagebox.showerror(
+            "Kļūda",
+            "Izvēlies vai ievadi vismaz vienu žanru!"
         )
         return
 
@@ -236,13 +278,14 @@ def pievienot_ierakstu():
     katalogs.append({
         "nosaukums": nosaukums,
         "tips": tips,
-        "zanrs": zanrs,
+        "zanrs": ", ".join(zanri),
         "vertejums": vertejums,
         "statuss": statuss
     })
 
     ievade_nosaukums.delete(0, tk.END)
     ievade_vertejums.delete(0, tk.END)
+    ievade_cits_zanrs.delete(0, tk.END)
 
     izvele_tips.set("Filma")
     atjaunot_zanrus()
@@ -406,7 +449,7 @@ def aizvert_programmu():
 # GALVENAIS LOGS
 logs = tk.Tk()
 logs.title("Filmu un spēļu katalogs v2.0")
-logs.geometry("580x570")
+logs.geometry("650x700")
 logs.configure(bg="#f0f4f8")
 
 logs.protocol("WM_DELETE_WINDOW", aizvert_programmu)
@@ -485,7 +528,7 @@ saraksta_ramis.pack(
 
 saraksta_logs = tk.Listbox(
     saraksta_ramis,
-    width=70,
+    width=85,
     height=10,
     font=("Consolas", 10),
     bg="#ffffff",
@@ -624,33 +667,88 @@ izvelne_tips.grid(
 )
 
 
-# Žanrs
+# Žanru izvēle
 tk.Label(
     formas_ramis,
-    text="Žanrs:",
+    text="Žanri:",
     bg="#f0f4f8",
     font=("Arial", 10)
 ).grid(
     row=2,
     column=0,
-    sticky="w",
+    sticky="nw",
     pady=4
 )
 
-izvele_zanrs = tk.StringVar(value="Sci-Fi")
-
-izvelne_zanri = ttk.Combobox(
+zanru_saraksts = tk.Listbox(
     formas_ramis,
-    textvariable=izvele_zanrs,
-    values=ZANRI_PEC_TIPA["Filma"],
-    width=25,
-    state="normal"
+    width=35,
+    height=5,
+    selectmode=tk.MULTIPLE,
+    exportselection=False,
+    font=("Arial", 10),
+    bg="white",
+    selectbackground="#3b82f6"
 )
-izvelne_zanri.grid(
+zanru_saraksts.grid(
     row=2,
     column=1,
     sticky="w",
     pady=4,
+    padx=10
+)
+
+# Paskaidrojums par vairāku žanru izvēli
+tk.Label(
+    formas_ramis,
+    text="Izvēlies vairākus ar Ctrl vai Shift.",
+    bg="#f0f4f8",
+    fg="#64748b",
+    font=("Arial", 9)
+).grid(
+    row=3,
+    column=1,
+    sticky="w",
+    padx=10
+)
+
+
+# Iespēja ievadīt savus žanrus
+tk.Label(
+    formas_ramis,
+    text="Citi žanri:",
+    bg="#f0f4f8",
+    font=("Arial", 10)
+).grid(
+    row=4,
+    column=0,
+    sticky="w",
+    pady=4
+)
+
+ievade_cits_zanrs = tk.Entry(
+    formas_ramis,
+    width=35,
+    font=("Arial", 10)
+)
+ievade_cits_zanrs.grid(
+    row=4,
+    column=1,
+    sticky="w",
+    pady=4,
+    padx=10
+)
+
+tk.Label(
+    formas_ramis,
+    text="Vairākus atdali ar komatiem.",
+    bg="#f0f4f8",
+    fg="#64748b",
+    font=("Arial", 9)
+).grid(
+    row=5,
+    column=1,
+    sticky="w",
     padx=10
 )
 
@@ -662,7 +760,7 @@ tk.Label(
     bg="#f0f4f8",
     font=("Arial", 10)
 ).grid(
-    row=3,
+    row=6,
     column=0,
     sticky="w",
     pady=4
@@ -674,7 +772,7 @@ ievade_vertejums = tk.Entry(
     font=("Arial", 10)
 )
 ievade_vertejums.grid(
-    row=3,
+    row=6,
     column=1,
     sticky="w",
     pady=4,
@@ -689,7 +787,7 @@ tk.Label(
     bg="#f0f4f8",
     font=("Arial", 10)
 ).grid(
-    row=4,
+    row=7,
     column=0,
     sticky="w",
     pady=4
@@ -708,7 +806,7 @@ izvelne_statuss.config(
     bg="#e2e8f0"
 )
 izvelne_statuss.grid(
-    row=4,
+    row=7,
     column=1,
     sticky="w",
     pady=4,
@@ -731,8 +829,10 @@ poga_pievienot = tk.Button(
 poga_pievienot.pack(pady=8)
 
 
-# Sākotnēji parāda visus ierakstus
+# Sākotnēji parāda visus žanrus un ierakstus
+atjaunot_zanrus()
 atjaunot_sarakstu()
+
 
 # Palaiž programmu
 logs.mainloop()
