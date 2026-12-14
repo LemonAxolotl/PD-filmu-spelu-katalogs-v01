@@ -2,7 +2,7 @@
 # Filmu un spēļu katalogs v2.0 (Tkinter)
 
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 import json
 import random
 from pathlib import Path
@@ -19,6 +19,54 @@ IERAKSTU_TIPI = [
     "Anime",
     "Spēle"
 ]
+
+
+# Žanri, kas pieejami katram ieraksta tipam
+ZANRI_PEC_TIPA = {
+    "Filma": [
+        "Action",
+        "Adventure",
+        "Comedy",
+        "Drama",
+        "Fantasy",
+        "Horror",
+        "Romance",
+        "Sci-Fi",
+        "Thriller"
+    ],
+    "Seriāls": [
+        "Comedy",
+        "Crime",
+        "Drama",
+        "Fantasy",
+        "Mystery",
+        "Romance",
+        "Sci-Fi",
+        "Thriller"
+    ],
+    "Anime": [
+        "Action",
+        "Adventure",
+        "Fantasy",
+        "Isekai",
+        "Mecha",
+        "Romance",
+        "Seinen",
+        "Shounen",
+        "Slice of Life"
+    ],
+    "Spēle": [
+        "Action",
+        "Adventure",
+        "Horror",
+        "Open World",
+        "RPG",
+        "Sandbox",
+        "Simulation",
+        "Sports",
+        "Strategy"
+    ]
+}
 
 
 # Sākotnējie kataloga ieraksti
@@ -134,11 +182,24 @@ def atjaunot_sarakstu():
         redzamie_indeksi.append(indekss)
 
 
+# Atjauno žanru izvēlni atbilstoši izvēlētajam tipam
+def atjaunot_zanrus(event=None):
+    tips = izvele_tips.get()
+    pieejamie_zanri = ZANRI_PEC_TIPA.get(tips, [])
+
+    izvelne_zanri["values"] = pieejamie_zanri
+
+    if pieejamie_zanri:
+        izvele_zanrs.set(pieejamie_zanri[0])
+    else:
+        izvele_zanrs.set("")
+
+
 # Pievieno jaunu ierakstu katalogam
 def pievienot_ierakstu():
     nosaukums = ievade_nosaukums.get().strip()
     tips = izvele_tips.get()
-    zanrs = ievade_zanrs.get().strip()
+    zanrs = izvele_zanrs.get().strip()
     vertejuma_teksts = ievade_vertejums.get().strip()
     statuss = izvele_statuss.get()
 
@@ -181,10 +242,10 @@ def pievienot_ierakstu():
     })
 
     ievade_nosaukums.delete(0, tk.END)
-    ievade_zanrs.delete(0, tk.END)
     ievade_vertejums.delete(0, tk.END)
 
     izvele_tips.set("Filma")
+    atjaunot_zanrus()
     izvele_statuss.set("Pabeigts")
 
     atjaunot_sarakstu()
@@ -547,7 +608,8 @@ izvele_tips = tk.StringVar(value="Filma")
 izvelne_tips = tk.OptionMenu(
     formas_ramis,
     izvele_tips,
-    *IERAKSTU_TIPI
+    *IERAKSTU_TIPI,
+    command=atjaunot_zanrus
 )
 izvelne_tips.config(
     width=15,
@@ -575,12 +637,16 @@ tk.Label(
     pady=4
 )
 
-ievade_zanrs = tk.Entry(
+izvele_zanrs = tk.StringVar(value="Sci-Fi")
+
+izvelne_zanri = ttk.Combobox(
     formas_ramis,
-    width=35,
-    font=("Arial", 10)
+    textvariable=izvele_zanrs,
+    values=ZANRI_PEC_TIPA["Filma"],
+    width=25,
+    state="normal"
 )
-ievade_zanrs.grid(
+izvelne_zanri.grid(
     row=2,
     column=1,
     sticky="w",
@@ -667,7 +733,6 @@ poga_pievienot.pack(pady=8)
 
 # Sākotnēji parāda visus ierakstus
 atjaunot_sarakstu()
-
 
 # Palaiž programmu
 logs.mainloop()
