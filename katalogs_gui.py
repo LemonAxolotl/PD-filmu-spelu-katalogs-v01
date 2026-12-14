@@ -76,35 +76,40 @@ sakotnejais_katalogs = [
         "tips": "Filma",
         "zanrs": "Sci-Fi",
         "vertejums": 9,
-        "statuss": "Pabeigts"
+        "statuss": "Pabeigts",
+        "favorits": False
     },
     {
         "nosaukums": "The Witcher 3",
         "tips": "Spēle",
         "zanrs": "RPG",
         "vertejums": 10,
-        "statuss": "Pabeigts"
+        "statuss": "Pabeigts",
+        "favorits": False
     },
     {
         "nosaukums": "Dune: Part Two",
         "tips": "Filma",
         "zanrs": "Sci-Fi",
         "vertejums": 0,
-        "statuss": "Plānots"
+        "statuss": "Plānots",
+        "favorits": False
     },
     {
         "nosaukums": "Minecraft",
         "tips": "Spēle",
         "zanrs": "Sandbox",
         "vertejums": 8,
-        "statuss": "Pabeigts"
+        "statuss": "Pabeigts",
+        "favorits": False
     },
     {
         "nosaukums": "Chainsaw Man",
         "tips": "Anime",
         "zanrs": "Action",
         "vertejums": 9,
-        "statuss": "Pabeigts"
+        "statuss": "Pabeigts",
+        "favorits": False
     }
 ]
 
@@ -132,6 +137,10 @@ def ieladet_datus():
             for ieraksts in dati
         ):
             raise ValueError("JSON faila datu struktūra nav pareiza!")
+
+        # Vecajiem ierakstiem pievieno favorīta statusu
+        for ieraksts in dati:
+            ieraksts.setdefault("favorits", False)
 
         return dati
 
@@ -164,6 +173,10 @@ katalogs = ieladet_datus()
 # Saglabā sarakstā redzamo ierakstu īstos indeksus
 redzamie_indeksi = []
 
+# Izlases un meklēšanas filtri
+tikai_izlase = False
+meklesanas_aktivs = ""
+
 
 # Atjauno saraksta logu
 def atjaunot_sarakstu():
@@ -171,8 +184,23 @@ def atjaunot_sarakstu():
     redzamie_indeksi.clear()
 
     for indekss, ieraksts in enumerate(katalogs):
+
+        # Izlaiž ierakstus, kuri nav izlasē
+        if tikai_izlase and not ieraksts.get("favorits", False):
+            continue
+
+        # Meklē pēc nosaukuma vai žanra
+        if meklesanas_aktivs:
+            if (
+                meklesanas_aktivs not in ieraksts["nosaukums"].lower()
+                and meklesanas_aktivs not in ieraksts["zanrs"].lower()
+            ):
+                continue
+
+        zvaigzne = "★ " if ieraksts.get("favorits", False) else ""
+
         teksts = (
-            f"{indekss + 1}. {ieraksts['nosaukums']} | "
+            f"{zvaigzne}{indekss + 1}. {ieraksts['nosaukums']} | "
             f"{ieraksts['tips']} | {ieraksts['zanrs']} | "
             f"{ieraksts['vertejums']}/10 | "
             f"[{ieraksts['statuss']}]"
@@ -180,6 +208,12 @@ def atjaunot_sarakstu():
 
         saraksta_logs.insert(tk.END, teksts)
         redzamie_indeksi.append(indekss)
+
+    # Maina izlases pogas tekstu
+    if tikai_izlase:
+        izlases_poga.config(text="Rādīt visus")
+    else:
+        izlases_poga.config(text="Rādīt izlasi")
 
 
 # Atjauno žanru sarakstu atbilstoši izvēlētajam tipam
@@ -280,7 +314,8 @@ def pievienot_ierakstu():
         "tips": tips,
         "zanrs": ", ".join(zanri),
         "vertejums": vertejums,
-        "statuss": statuss
+        "statuss": statuss,
+        "favorits": False
     })
 
     ievade_nosaukums.delete(0, tk.END)
@@ -302,36 +337,29 @@ def pievienot_ierakstu():
 
 # Meklē ierakstus pēc nosaukuma vai žanra
 def meklet_kataloga():
-    vaicajums = ievade_meklesana.get().strip().lower()
+    global meklesanas_aktivs
 
-    if vaicajums == "":
-        atjaunot_sarakstu()
-        return
+    meklesanas_aktivs = ievade_meklesana.get().strip().lower()
 
-    saraksta_logs.delete(0, tk.END)
-    redzamie_indeksi.clear()
-
-    for indekss, ieraksts in enumerate(katalogs):
-        if (
-            vaicajums in ieraksts["nosaukums"].lower()
-            or vaicajums in ieraksts["zanrs"].lower()
-        ):
-            teksts = (
-                f"{indekss + 1}. {ieraksts['nosaukums']} | "
-                f"{ieraksts['tips']} | {ieraksts['zanrs']} | "
-                f"{ieraksts['vertejums']}/10 | "
-                f"[{ieraksts['statuss']}]"
-            )
-
-            saraksta_logs.insert(tk.END, teksts)
-            redzamie_indeksi.append(indekss)
+    atjaunot_sarakstu()
 
     if len(redzamie_indeksi) == 0:
         messagebox.showinfo(
             "Meklēšana",
             "Nekas netika atrasts!"
         )
-        atjaunot_sarakstu()
+
+
+# Parāda visus ierakstus
+def radit_visus():
+    global tikai_izlase, meklesanas_aktivs
+
+    tikai_izlase = False
+    meklesanas_aktivs = ""
+
+    ievade_meklesana.delete(0, tk.END)
+
+    atjaunot_sarakstu()
 
 
 # Dzēš izvēlēto ierakstu
@@ -364,8 +392,6 @@ def dzest_ierakstu():
 
     if apstiprinajums:
         katalogs.pop(istais_indekss)
-
-        ievade_meklesana.delete(0, tk.END)
 
         atjaunot_sarakstu()
         saglabat_datus()
@@ -440,6 +466,49 @@ def nejauss_ieteikums():
         )
 
 
+# Pievieno vai noņem ierakstu no izlases
+def parslēgt_favoritu():
+    izveletie = saraksta_logs.curselection()
+
+    if len(izveletie) == 0:
+        messagebox.showwarning(
+            "Brīdinājums",
+            "Vispirms sarakstā izvēlies ierakstu!"
+        )
+        return
+
+    saraksta_pozicija = izveletie[0]
+    istais_indekss = redzamie_indeksi[saraksta_pozicija]
+
+    ieraksts = katalogs[istais_indekss]
+
+    # Maina favorīta statusu
+    ieraksts["favorits"] = not ieraksts.get("favorits", False)
+
+    saglabat_datus()
+    atjaunot_sarakstu()
+
+    if ieraksts["favorits"]:
+        messagebox.showinfo(
+            "Izlase",
+            f"'{ieraksts['nosaukums']}' pievienots izlasei!"
+        )
+    else:
+        messagebox.showinfo(
+            "Izlase",
+            f"'{ieraksts['nosaukums']}' noņemts no izlases!"
+        )
+
+
+# Pārslēdz izlases filtru
+def parslēgt_izlases_filtru():
+    global tikai_izlase
+
+    tikai_izlase = not tikai_izlase
+
+    atjaunot_sarakstu()
+
+
 # Saglabā datus un aizver programmu
 def aizvert_programmu():
     saglabat_datus()
@@ -507,7 +576,7 @@ tk.Button(
 tk.Button(
     meklesanas_ramis,
     text="Rādīt visus",
-    command=atjaunot_sarakstu,
+    command=radit_visus,
     bg="#e2e8f0"
 ).pack(
     side=tk.LEFT,
@@ -562,6 +631,21 @@ tk.Button(
 ).pack(side=tk.LEFT)
 
 
+# Izlases poga
+tk.Button(
+    darbibu_ramis,
+    text="★ Izlasei / noņemt",
+    command=parslēgt_favoritu,
+    bg="#f59e0b",
+    fg="white",
+    font=("Arial", 10, "bold"),
+    padx=8
+).pack(
+    side=tk.LEFT,
+    padx=5
+)
+
+
 # Nejaušā ieteikuma poga
 tk.Button(
     darbibu_ramis,
@@ -587,6 +671,19 @@ tk.Button(
     font=("Arial", 10, "bold"),
     padx=10
 ).pack(side=tk.RIGHT)
+
+
+# Izlases filtra poga
+izlases_poga = tk.Button(
+    meklesanas_ramis,
+    text="Rādīt izlasi",
+    command=parslēgt_izlases_filtru,
+    bg="#fde68a"
+)
+izlases_poga.pack(
+    side=tk.LEFT,
+    padx=3
+)
 
 
 # Ievades formas bloks
