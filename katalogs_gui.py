@@ -12,13 +12,52 @@ from pathlib import Path
 FAILA_CELS = Path(__file__).with_name("katalogs.json")
 
 
+# Pieejamie ierakstu tipi
+IERAKSTU_TIPI = [
+    "Filma",
+    "Seriāls",
+    "Anime",
+    "Spēle"
+]
+
+
 # Sākotnējie kataloga ieraksti
 sakotnejais_katalogs = [
-    {"nosaukums": "Interstellar", "tips": "Filma", "zanrs": "Sci-Fi", "vertejums": 9, "statuss": "Pabeigts"},
-    {"nosaukums": "The Witcher 3", "tips": "Spēle", "zanrs": "RPG", "vertejums": 10, "statuss": "Pabeigts"},
-    {"nosaukums": "Dune: Part Two", "tips": "Filma", "zanrs": "Sci-Fi", "vertejums": 0, "statuss": "Plānots"},
-    {"nosaukums": "Minecraft", "tips": "Spēle", "zanrs": "Sandbox", "vertejums": 8, "statuss": "Pabeigts"},
-    {"nosaukums": "Chainsaw Man", "tips": "Filma", "zanrs": "Animation", "vertejums": 9, "statuss": "Pabeigts"}
+    {
+        "nosaukums": "Interstellar",
+        "tips": "Filma",
+        "zanrs": "Sci-Fi",
+        "vertejums": 9,
+        "statuss": "Pabeigts"
+    },
+    {
+        "nosaukums": "The Witcher 3",
+        "tips": "Spēle",
+        "zanrs": "RPG",
+        "vertejums": 10,
+        "statuss": "Pabeigts"
+    },
+    {
+        "nosaukums": "Dune: Part Two",
+        "tips": "Filma",
+        "zanrs": "Sci-Fi",
+        "vertejums": 0,
+        "statuss": "Plānots"
+    },
+    {
+        "nosaukums": "Minecraft",
+        "tips": "Spēle",
+        "zanrs": "Sandbox",
+        "vertejums": 8,
+        "statuss": "Pabeigts"
+    },
+    {
+        "nosaukums": "Chainsaw Man",
+        "tips": "Anime",
+        "zanrs": "Action",
+        "vertejums": 9,
+        "statuss": "Pabeigts"
+    }
 ]
 
 
@@ -32,7 +71,11 @@ def ieladet_datus():
             dati = json.load(fails)
 
         obligatie_lauki = [
-            "nosaukums", "tips", "zanrs", "vertejums", "statuss"
+            "nosaukums",
+            "tips",
+            "zanrs",
+            "vertejums",
+            "statuss"
         ]
 
         if not isinstance(dati, list) or not all(
@@ -53,7 +96,12 @@ def ieladet_datus():
 def saglabat_datus():
     try:
         with open(FAILA_CELS, "w", encoding="utf-8") as fails:
-            json.dump(katalogs, fails, ensure_ascii=False, indent=4)
+            json.dump(
+                katalogs,
+                fails,
+                ensure_ascii=False,
+                indent=4
+            )
 
     except OSError as kluda:
         messagebox.showerror(
@@ -78,7 +126,8 @@ def atjaunot_sarakstu():
         teksts = (
             f"{indekss + 1}. {ieraksts['nosaukums']} | "
             f"{ieraksts['tips']} | {ieraksts['zanrs']} | "
-            f"{ieraksts['vertejums']}/10 | [{ieraksts['statuss']}]"
+            f"{ieraksts['vertejums']}/10 | "
+            f"[{ieraksts['statuss']}]"
         )
 
         saraksta_logs.insert(tk.END, teksts)
@@ -97,6 +146,13 @@ def pievienot_ierakstu():
         messagebox.showerror(
             "Kļūda",
             "Nosaukums un žanrs nedrīkst būt tukši!"
+        )
+        return
+
+    if tips not in IERAKSTU_TIPI:
+        messagebox.showerror(
+            "Kļūda",
+            "Izvēlies derīgu ieraksta tipu!"
         )
         return
 
@@ -159,14 +215,18 @@ def meklet_kataloga():
             teksts = (
                 f"{indekss + 1}. {ieraksts['nosaukums']} | "
                 f"{ieraksts['tips']} | {ieraksts['zanrs']} | "
-                f"{ieraksts['vertejums']}/10 | [{ieraksts['statuss']}]"
+                f"{ieraksts['vertejums']}/10 | "
+                f"[{ieraksts['statuss']}]"
             )
 
             saraksta_logs.insert(tk.END, teksts)
             redzamie_indeksi.append(indekss)
 
     if len(redzamie_indeksi) == 0:
-        messagebox.showinfo("Meklēšana", "Nekas netika atrasts!")
+        messagebox.showinfo(
+            "Meklēšana",
+            "Nekas netika atrasts!"
+        )
         atjaunot_sarakstu()
 
 
@@ -239,7 +299,10 @@ def aprekinat_statistiku():
             "Vēl nav neviena novērtēta darba!"
         )
 
-    messagebox.showinfo("Kataloga statistika", zinojums)
+    messagebox.showinfo(
+        "Kataloga statistika",
+        zinojums
+    )
 
 
 # Nejauši iesaka vienu no plānotajiem darbiem
@@ -291,7 +354,7 @@ logs.protocol("WM_DELETE_WINDOW", aizvert_programmu)
 # Virsraksts
 virsraksts = tk.Label(
     logs,
-    text="🎬 Mans filmu un spēļu katalogs (v2.0)",
+    text="Mans filmu un spēļu katalogs (v2.0)",
     font=("Arial", 16, "bold"),
     bg="#f0f4f8",
     fg="#1e293b"
@@ -300,8 +363,15 @@ virsraksts.pack(pady=10)
 
 
 # Meklēšanas josla
-meklesanas_ramis = tk.Frame(logs, bg="#f0f4f8")
-meklesanas_ramis.pack(pady=5, padx=15, fill=tk.X)
+meklesanas_ramis = tk.Frame(
+    logs,
+    bg="#f0f4f8"
+)
+meklesanas_ramis.pack(
+    pady=5,
+    padx=15,
+    fill=tk.X
+)
 
 tk.Label(
     meklesanas_ramis,
@@ -315,26 +385,42 @@ ievade_meklesana = tk.Entry(
     width=22,
     font=("Arial", 10)
 )
-ievade_meklesana.pack(side=tk.LEFT, padx=8)
+ievade_meklesana.pack(
+    side=tk.LEFT,
+    padx=8
+)
 
 tk.Button(
     meklesanas_ramis,
     text="Meklēt",
     command=meklet_kataloga,
     bg="#e2e8f0"
-).pack(side=tk.LEFT, padx=3)
+).pack(
+    side=tk.LEFT,
+    padx=3
+)
 
 tk.Button(
     meklesanas_ramis,
     text="Rādīt visus",
     command=atjaunot_sarakstu,
     bg="#e2e8f0"
-).pack(side=tk.LEFT, padx=3)
+).pack(
+    side=tk.LEFT,
+    padx=3
+)
 
 
 # Saraksta bloks
-saraksta_ramis = tk.Frame(logs, bg="#f0f4f8")
-saraksta_ramis.pack(pady=5, padx=15, fill=tk.X)
+saraksta_ramis = tk.Frame(
+    logs,
+    bg="#f0f4f8"
+)
+saraksta_ramis.pack(
+    pady=5,
+    padx=15,
+    fill=tk.X
+)
 
 saraksta_logs = tk.Listbox(
     saraksta_ramis,
@@ -349,13 +435,21 @@ saraksta_logs.pack(fill=tk.X)
 
 
 # DARBĪBU POGU BLOKS
-darbibu_ramis = tk.Frame(logs, bg="#f0f4f8")
-darbibu_ramis.pack(pady=5, padx=15, fill=tk.X)
+darbibu_ramis = tk.Frame(
+    logs,
+    bg="#f0f4f8"
+)
+darbibu_ramis.pack(
+    pady=5,
+    padx=15,
+    fill=tk.X
+)
+
 
 # Dzēšanas poga
 tk.Button(
     darbibu_ramis,
-    text="🗑️ Dzēst izvēlēto",
+    text="Dzēst izvēlēto",
     command=dzest_ierakstu,
     bg="#ef4444",
     fg="white",
@@ -363,21 +457,26 @@ tk.Button(
     padx=10
 ).pack(side=tk.LEFT)
 
+
 # Nejaušā ieteikuma poga
 tk.Button(
     darbibu_ramis,
-    text="🎲 Ko izvēlēties šovakar?",
+    text="Ko izvēlēties šovakar?",
     command=nejauss_ieteikums,
     bg="#6366f1",
     fg="white",
     font=("Arial", 10, "bold"),
     padx=10
-).pack(side=tk.LEFT, padx=5)
+).pack(
+    side=tk.LEFT,
+    padx=5
+)
+
 
 # Statistikas poga
 tk.Button(
     darbibu_ramis,
-    text="📊 Statistika",
+    text="Statistika",
     command=aprekinat_statistiku,
     bg="#10b981",
     fg="white",
@@ -396,7 +495,11 @@ formas_ramis = tk.LabelFrame(
     padx=15,
     pady=10
 )
-formas_ramis.pack(pady=10, padx=15, fill=tk.X)
+formas_ramis.pack(
+    pady=10,
+    padx=15,
+    fill=tk.X
+)
 
 
 # Nosaukums
@@ -405,14 +508,25 @@ tk.Label(
     text="Nosaukums:",
     bg="#f0f4f8",
     font=("Arial", 10)
-).grid(row=0, column=0, sticky="w", pady=4)
+).grid(
+    row=0,
+    column=0,
+    sticky="w",
+    pady=4
+)
 
 ievade_nosaukums = tk.Entry(
     formas_ramis,
     width=35,
     font=("Arial", 10)
 )
-ievade_nosaukums.grid(row=0, column=1, sticky="w", pady=4, padx=10)
+ievade_nosaukums.grid(
+    row=0,
+    column=1,
+    sticky="w",
+    pady=4,
+    padx=10
+)
 
 
 # Tips
@@ -421,18 +535,31 @@ tk.Label(
     text="Tips:",
     bg="#f0f4f8",
     font=("Arial", 10)
-).grid(row=1, column=0, sticky="w", pady=4)
+).grid(
+    row=1,
+    column=0,
+    sticky="w",
+    pady=4
+)
 
 izvele_tips = tk.StringVar(value="Filma")
 
 izvelne_tips = tk.OptionMenu(
     formas_ramis,
     izvele_tips,
-    "Filma",
-    "Spēle"
+    *IERAKSTU_TIPI
 )
-izvelne_tips.config(width=15, bg="#e2e8f0")
-izvelne_tips.grid(row=1, column=1, sticky="w", pady=4, padx=10)
+izvelne_tips.config(
+    width=15,
+    bg="#e2e8f0"
+)
+izvelne_tips.grid(
+    row=1,
+    column=1,
+    sticky="w",
+    pady=4,
+    padx=10
+)
 
 
 # Žanrs
@@ -441,14 +568,25 @@ tk.Label(
     text="Žanrs:",
     bg="#f0f4f8",
     font=("Arial", 10)
-).grid(row=2, column=0, sticky="w", pady=4)
+).grid(
+    row=2,
+    column=0,
+    sticky="w",
+    pady=4
+)
 
 ievade_zanrs = tk.Entry(
     formas_ramis,
     width=35,
     font=("Arial", 10)
 )
-ievade_zanrs.grid(row=2, column=1, sticky="w", pady=4, padx=10)
+ievade_zanrs.grid(
+    row=2,
+    column=1,
+    sticky="w",
+    pady=4,
+    padx=10
+)
 
 
 # Vērtējums
@@ -457,14 +595,25 @@ tk.Label(
     text="Vērtējums (0–10):",
     bg="#f0f4f8",
     font=("Arial", 10)
-).grid(row=3, column=0, sticky="w", pady=4)
+).grid(
+    row=3,
+    column=0,
+    sticky="w",
+    pady=4
+)
 
 ievade_vertejums = tk.Entry(
     formas_ramis,
     width=10,
     font=("Arial", 10)
 )
-ievade_vertejums.grid(row=3, column=1, sticky="w", pady=4, padx=10)
+ievade_vertejums.grid(
+    row=3,
+    column=1,
+    sticky="w",
+    pady=4,
+    padx=10
+)
 
 
 # Statuss
@@ -473,7 +622,12 @@ tk.Label(
     text="Statuss:",
     bg="#f0f4f8",
     font=("Arial", 10)
-).grid(row=4, column=0, sticky="w", pady=4)
+).grid(
+    row=4,
+    column=0,
+    sticky="w",
+    pady=4
+)
 
 izvele_statuss = tk.StringVar(value="Pabeigts")
 
@@ -483,8 +637,17 @@ izvelne_statuss = tk.OptionMenu(
     "Pabeigts",
     "Plānots"
 )
-izvelne_statuss.config(width=15, bg="#e2e8f0")
-izvelne_statuss.grid(row=4, column=1, sticky="w", pady=4, padx=10)
+izvelne_statuss.config(
+    width=15,
+    bg="#e2e8f0"
+)
+izvelne_statuss.grid(
+    row=4,
+    column=1,
+    sticky="w",
+    pady=4,
+    padx=10
+)
 
 
 # Pievienošanas poga
@@ -504,6 +667,7 @@ poga_pievienot.pack(pady=8)
 
 # Sākotnēji parāda visus ierakstus
 atjaunot_sarakstu()
+
 
 # Palaiž programmu
 logs.mainloop()
